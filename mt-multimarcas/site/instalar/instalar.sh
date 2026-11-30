@@ -18,7 +18,7 @@ if [ "${#TOKEN}" -lt 20 ]; then echo "Informe o token do conector (o comando com
 echo "==> Atualizando o sistema e instalando o básico"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
-apt-get install -y curl ca-certificates gnupg debian-keyring debian-archive-keyring apt-transport-https
+apt-get install -y curl ca-certificates gnupg debian-keyring debian-archive-keyring apt-transport-https ffmpeg
 
 echo "==> Memória extra (swap) para VPS pequena"
 if [ "$(free -m | awk '/^Mem:/{print $2}')" -lt 1900 ] && ! swapon --show | grep -q .; then

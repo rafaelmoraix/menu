@@ -150,6 +150,8 @@
     render();
     carregarProcuras();
     iniciarAtendimento();
+    atualizarNotif();
+    if (location.hash.startsWith("#conversa=")) abrirLink(location.href);
   }
 
   async function salvar(lista, msg = "Salvo! O site já foi atualizado.") {
@@ -816,6 +818,20 @@
     }
   }
 
+  function htmlMidia(md) {
+    const src = md.url ? (md.url.startsWith("/") ? md.url : "../" + md.url) : "";
+    if (md.grande || !src) {
+      const nome = { imagem: "Foto", video: "Vídeo", audio: "Áudio", documento: "Documento", figurinha: "Figurinha" }[md.tipo] || "Arquivo";
+      return `<div class="midia-aviso"><i class="fa-solid fa-mobile-screen"></i> ${nome} grande demais: veja no celular</div>`;
+    }
+    const s = esc(src);
+    if (md.tipo === "imagem") return `<a href="${s}" target="_blank" rel="noopener"><img class="msg__img" src="${s}" alt="Foto" loading="lazy"></a>`;
+    if (md.tipo === "figurinha") return `<img class="msg__figurinha" src="${s}" alt="Figurinha" loading="lazy">`;
+    if (md.tipo === "audio") return `<audio class="msg__audio" controls preload="none" src="${s}"></audio>`;
+    if (md.tipo === "video") return `<video class="msg__video" controls preload="metadata" playsinline src="${s}"></video>`;
+    return `<a class="msg__doc" href="${s}" target="_blank" rel="noopener"><i class="fa-solid fa-file-lines"></i> ${esc(md.nome || "Abrir documento")}</a>`;
+  }
+
   function renderMensagens() {
     let dia = "";
     const ICONE = { simulada: "fa-solid fa-check", enviada: "fa-solid fa-check", entregue: "fa-solid fa-check-double", lida: "fa-solid fa-check-double lida", falhou: "fa-solid fa-triangle-exclamation", celular: "fa-solid fa-mobile-screen" };
@@ -825,9 +841,12 @@
       dia = d;
       const autor = m.de === "loja"
         ? `<span class="msg__autor" style="--cor:${corPessoa(m.atendente)}">${m.status === "celular" ? "Pelo celular" : esc(nomePessoa(m.atendente))}</span>` : "";
-      return `${sep}<div class="msg msg--${m.de}">
+      let legenda = m.midia ? String(m.texto || "").replace(/^(📷 Foto|🎥 Vídeo|📄 Documento|🎤 Áudio[^:]*|Figurinha)(: )?/u, "") : m.texto;
+      if (m.midia?.nome && legenda === m.midia.nome) legenda = ""; // documento: o nome já aparece no botão
+      return `${sep}<div class="msg msg--${m.de}${m.midia ? " msg--midia" : ""}">
         ${autor}
-        <div class="msg__texto">${esc(m.texto).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')}</div>
+        ${m.midia ? htmlMidia(m.midia) : ""}
+        ${legenda ? `<div class="msg__texto">${esc(legenda).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')}</div>` : ""}
         <span class="msg__hora">${new Date(m.em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
           ${m.de === "loja" && m.status ? `<i class="${ICONE[m.status] || ""}" title="${esc(m.status)}"></i>` : ""}</span>
       </div>`;
@@ -935,15 +954,18 @@
   $("#formEnvio").addEventListener("submit", async (e) => {
     e.preventDefault();
     const texto = txt.value.trim();
-    if (!texto || !atend.aberta) return;
+    if ((!texto && !anexo) || !atend.aberta) return;
+    if (anexo?.enviando) { toast("Aguarde a foto terminar de carregar.", true); return; }
     const btn = $("#btnEnviar");
     btn.disabled = true;
     try {
       const { conversa } = await api(`/api/conversas/${atend.aberta}/mensagens`, {
-        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ texto }),
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ texto, ...(anexo ? { midia: { url: anexo.url } } : {}) }),
       });
       txt.value = "";
       ajustarAltura();
+      limparAnexo();
       const i = atend.conversas.findIndex((c) => c.tel === conversa.tel);
       if (i >= 0) atend.conversas[i] = conversa;
       await carregarMensagens(true);
@@ -975,6 +997,100 @@
     };
   }
 
+  /* ---------- Foto anexada na mensagem ---------- */
+  let anexo = null; // { url, enviando }
+  function renderAnexo() {
+    const box = $("#anexo");
+    box.hidden = !anexo;
+    if (!anexo) { box.innerHTML = ""; return; }
+    box.innerHTML = `${anexo.enviando ? '<span class="anexo__carregando"><i class="fa-solid fa-spinner fa-spin"></i></span>' : `<img src="${esc(anexo.url.startsWith("/fotos/") ? anexo.url : ".." + anexo.url)}" alt="">`}
+      <span>${anexo.enviando ? "Carregando foto..." : "Foto anexada: escreva uma legenda (opcional) e envie"}</span>
+      <button type="button" class="icone" id="tirarAnexo" aria-label="Remover foto"><i class="fa-solid fa-xmark"></i></button>`;
+    $("#tirarAnexo").onclick = limparAnexo;
+  }
+  function definirAnexo(url) { anexo = { url }; renderAnexo(); }
+  function limparAnexo() { anexo = null; renderAnexo(); }
+  $("#btnFotoChat").addEventListener("click", () => $("#inputFotoChat").click());
+  $("#inputFotoChat").addEventListener("change", async (e) => {
+    const arq = e.target.files[0];
+    e.target.value = "";
+    if (!arq) return;
+    anexo = { url: "", enviando: true };
+    renderAnexo();
+    try {
+      const blob = await reduzir(arq);
+      const { url } = await api("/api/fotos", { method: "POST", headers: { "content-type": "image/jpeg" }, body: blob });
+      definirAnexo(url);
+    } catch (err) { limparAnexo(); toast(err.message, true); }
+  });
+
+  /* ---------- Notificações no celular ---------- */
+  const ehIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const instalado = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const suportaPush = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  let registroSW = null;
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").then((r) => { registroSW = r; atualizarNotif(); }).catch(() => {});
+    navigator.serviceWorker.addEventListener("message", (e) => { if (e.data?.abrir) abrirLink(e.data.abrir); });
+  }
+  const b64 = (s) => { const p = "=".repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
+
+  async function atualizarNotif() {
+    const box = $("#notifBox");
+    if (!token || !eu) return;
+    const mostrar = (titulo, texto, ativar, testar) => {
+      box.hidden = false;
+      $("#notifTitulo").textContent = titulo;
+      $("#notifTexto").textContent = texto;
+      $("#btnNotif").hidden = !ativar;
+      $("#btnNotifTeste").hidden = !testar;
+    };
+    if (ehIOS && !instalado) return mostrar("Receba avisos no iPhone", "Toque em Compartilhar (□↑) → Adicionar à Tela de Início, e abra o painel pelo ícone. Lá você ativa as notificações.", false, false);
+    if (!suportaPush) { box.hidden = true; return; }
+    let chave;
+    try { chave = await api("/api/push/chave"); } catch (_) { return; }
+    if (!chave.ativo) { box.hidden = true; return; }
+    if (Notification.permission === "denied") return mostrar("Notificações bloqueadas", "Libere as notificações do painel nas configurações do celular ou do navegador.", false, false);
+    const sub = registroSW && await registroSW.pushManager.getSubscription();
+    if (sub && Notification.permission === "granted") {
+      // garante que o servidor tem a inscrição deste aparelho
+      api("/api/push/inscrever", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ inscricao: sub.toJSON() }) }).catch(() => {});
+      return mostrar("Notificações ativadas", "Você recebe aviso de clientes novos e das suas conversas.", false, true);
+    }
+    mostrar("Avisos no celular", "Receba notificação quando chegar mensagem, mesmo com o painel fechado.", true, false);
+  }
+
+  $("#btnNotif").addEventListener("click", async () => {
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") { toast("Notificações não autorizadas.", true); return atualizarNotif(); }
+      const reg = registroSW || await navigator.serviceWorker.ready;
+      const { chave } = await api("/api/push/chave");
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(chave) });
+      await api("/api/push/inscrever", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ inscricao: sub.toJSON() }) });
+      toast("Notificações ativadas! 🔔");
+    } catch (err) { toast("Não foi possível ativar: " + err.message, true); }
+    atualizarNotif();
+  });
+  $("#btnNotifTeste").addEventListener("click", async () => {
+    try { await api("/api/push/teste", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); toast("Notificação de teste enviada."); }
+    catch (err) { toast(err.message, true); }
+  });
+
+  /* Link direto: /admin/#conversa=5581... (usado pelas notificações) */
+  function abrirLink(url) {
+    const m = String(url).match(/#conversa=(\d{10,15})/);
+    if (!m || !token) return;
+    abrirAba("atendimento");
+    const tentar = (n) => {
+      if (atend.conversas.some((c) => c.tel === m[1])) abrirConversa(m[1]);
+      else if (n > 0) setTimeout(() => tentar(n - 1), 700);
+    };
+    tentar(10);
+    history.replaceState(null, "", location.pathname);
+  }
+  window.addEventListener("hashchange", () => abrirLink(location.href));
+
   /* ---------- Mandar moto do estoque ---------- */
   $("#btnMotoChat").addEventListener("click", () => {
     const disp = estado.motos.filter((m) => m.status !== "vendida");
@@ -992,6 +1108,7 @@
     if (!m) return;
     txt.value = `🏍️ ${m.marca} ${m.modelo} ${m.ano}\n${m.km ? NUM.format(m.km) + " km" : "0 km"} · ${BRL.format(m.preco)}\nFotos e detalhes: ${location.origin}/#moto=${m.id}`;
     ajustarAltura();
+    if (m.fotos?.[0]) definirAnexo(m.fotos[0].startsWith("/") ? m.fotos[0] : "/" + m.fotos[0]); // capa vai junto
     $("#modalMotoChat").hidden = true;
     txt.focus();
   });

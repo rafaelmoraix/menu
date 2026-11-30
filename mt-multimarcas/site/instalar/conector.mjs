@@ -5,12 +5,15 @@
    - Envia as respostas que os atendentes escrevem no CRM
    Configuração (arquivo .env): CONECTOR_TOKEN, SITE_URL, PORTA
    ========================================================= */
-import makeWASocket, { Browsers, DisconnectReason, fetchLatestBaileysVersion, useMultiFileAuthState } from "@whiskeysockets/baileys"
+import makeWASocket, { Browsers, DisconnectReason, downloadMediaMessage, fetchLatestBaileysVersion, useMultiFileAuthState } from "@whiskeysockets/baileys"
 import QRCode from "qrcode"
 import pino from "pino"
 import http from "node:http"
-import { createHash, timingSafeEqual } from "node:crypto"
-import { rm } from "node:fs/promises"
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto"
+import { readFile, rm, writeFile } from "node:fs/promises"
+import { execFile } from "node:child_process"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 
 const PORTA = Number(process.env.PORTA || 3000)
 const TOKEN = process.env.CONECTOR_TOKEN || ""
@@ -95,6 +98,52 @@ function textoDe(msg) {
   return null
 }
 
+/* ---------------- Fotos, áudios, vídeos e documentos ---------------- */
+const LIMITE_MIDIA = 4_000_000 // o site aceita até ~4 MB por arquivo
+const TIPOS_MIDIA = { imageMessage: "imagem", videoMessage: "video", audioMessage: "audio", documentMessage: "documento", stickerMessage: "figurinha" }
+
+function conteudo(msg) {
+  return msg?.ephemeralMessage?.message || msg?.viewOnceMessage?.message || msg?.viewOnceMessageV2?.message
+    || msg?.documentWithCaptionMessage?.message || msg
+}
+
+// Áudio do WhatsApp (ogg/opus) nem sempre toca no iPhone: converte para MP3
+async function paraMp3(dados) {
+  const base = join(tmpdir(), `mt-${randomBytes(6).toString("hex")}`)
+  try {
+    await writeFile(`${base}.ogg`, dados)
+    await new Promise((ok, falha) => execFile("ffmpeg", ["-y", "-loglevel", "error", "-i", `${base}.ogg`, "-vn", "-ac", "1", "-b:a", "64k", `${base}.mp3`], { timeout: 60000 }, (e) => (e ? falha(e) : ok())))
+    return await readFile(`${base}.mp3`)
+  } finally {
+    await rm(`${base}.ogg`, { force: true }); await rm(`${base}.mp3`, { force: true })
+  }
+}
+
+async function baixarMidia(m) {
+  const c = conteudo(m.message)
+  const campo = c && Object.keys(TIPOS_MIDIA).find((k) => c[k])
+  if (!campo) return null
+  const info = c[campo]
+  const tipo = TIPOS_MIDIA[campo]
+  let mime = String(info.mimetype || "application/octet-stream").split(";")[0].trim()
+  if (Number(info.fileLength || 0) > 25 * 1024 * 1024) return { tipo, grande: true }
+  let dados = await downloadMediaMessage(m, "buffer", {}, { logger, reuploadRequest: sock.updateMediaMessage })
+  if (tipo === "audio") {
+    try { dados = await paraMp3(dados); mime = "audio/mpeg" } catch (e) { console.error("Conversão de áudio falhou:", e.message) }
+  }
+  if (dados.length > LIMITE_MIDIA) return { tipo, grande: true }
+  const nome = String(info.fileName || "").slice(0, 120)
+  const r = await fetch(`${SITE}/api/conector/midia`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${TOKEN}`, "content-type": mime, "x-tipo": tipo, "x-nome": encodeURIComponent(nome) },
+    body: dados,
+    signal: AbortSignal.timeout(60000),
+  })
+  if (!r.ok) throw new Error(`envio da mídia ao site falhou (${r.status})`)
+  const { chave } = await r.json()
+  return { chave, tipo, mime, nome }
+}
+
 const fila = [] // eventos que não chegaram no site (sem internet, site fora): tenta de novo
 async function enviarAoSite(evento) {
   const r = await fetch(`${SITE}/api/conector/evento`, {
@@ -118,6 +167,7 @@ async function repassar(m) {
     texto: texto.slice(0, 4000),
     em: new Date(Number(m.messageTimestamp || Date.now() / 1000) * 1000).toISOString(),
     deMim: !!m.key.fromMe, // mensagem enviada pelo celular da loja
+    midia: await baixarMidia(m).catch((e) => { console.error("Mídia:", e.message); return null }),
   }
   try { await enviarAoSite(evento) } catch (e) {
     console.error("Site indisponível, guardando para tentar de novo:", e.message)
@@ -130,11 +180,19 @@ setInterval(async () => {
   }
 }, 30000)
 
-async function enviar(tel, texto) {
+async function enviar(tel, texto, midia) {
   if (!estado.conectado || !sock) throw Object.assign(new Error("WhatsApp desconectado. Leia o QR code no painel."), { status: 503 })
   const [r] = await sock.onWhatsApp(tel)
   if (!r?.exists) throw Object.assign(new Error("Esse número não tem WhatsApp."), { status: 404 })
-  const enviada = await sock.sendMessage(r.jid, { text: texto })
+  let conteudoEnvio = { text: texto }
+  if (midia?.url) {
+    // Só fotos do próprio site (estoque ou enviadas pelo painel)
+    if (!/^\/(fotos\/[A-Za-z0-9._-]+|img\/[A-Za-z0-9._\/-]+)$/.test(midia.url)) throw Object.assign(new Error("Foto inválida."), { status: 400 })
+    const f = await fetch(SITE + midia.url, { signal: AbortSignal.timeout(30000) })
+    if (!f.ok) throw Object.assign(new Error("Não foi possível baixar a foto do site."), { status: 502 })
+    conteudoEnvio = { image: Buffer.from(await f.arrayBuffer()), ...(texto ? { caption: texto } : {}) }
+  }
+  const enviada = await sock.sendMessage(r.jid, conteudoEnvio)
   return enviada?.key?.id || ""
 }
 
@@ -159,10 +217,10 @@ http.createServer(async (req, res) => {
     if (req.method === "GET" && req.url === "/status") return json(res, 200, estado)
 
     if (req.method === "POST" && req.url === "/enviar") {
-      const { tel, texto } = await lerCorpo(req)
+      const { tel, texto, midia } = await lerCorpo(req)
       const numero = String(tel || "").replace(/\D/g, "")
-      if (!/^\d{10,15}$/.test(numero) || !texto) return json(res, 400, { erro: "Telefone ou texto inválido" })
-      return json(res, 200, { id: await enviar(numero, String(texto).slice(0, 4000)) })
+      if (!/^\d{10,15}$/.test(numero) || (!texto && !midia?.url)) return json(res, 400, { erro: "Telefone ou texto inválido" })
+      return json(res, 200, { id: await enviar(numero, String(texto || "").slice(0, 4000), midia) })
     }
 
     if (req.method === "POST" && req.url === "/parear") {

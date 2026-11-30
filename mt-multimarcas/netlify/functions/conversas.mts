@@ -1,8 +1,9 @@
 import type { Config, Context } from "@netlify/functions"
 import { autorizado, equipe, naoAutorizado } from "../lib/auth.mts"
+import { linkMidia } from "../lib/midia.mts"
 import {
   ETAPAS, apagarDemo, atualizarConversa, enviarMensagem, limparTel, listarConversas, listarMensagens,
-  loja, modo, registrarEntrada, salvarMensagem, semearDemo, telValido, type Etapa,
+  loja, modo, registrarEntrada, salvarMensagem, semearDemo, telValido, URL_FOTO_ENVIO, type Etapa,
 } from "../lib/atendimento.mts"
 
 // GET  /api/conversas                    -> lista de conversas + equipe + modo
@@ -55,6 +56,8 @@ export default async (req: Request, context: Context) => {
     if (req.method === "GET") {
       const [c, mensagens] = await Promise.all([loja().get(`conv/${tel}`, { type: "json" }), listarMensagens(tel)])
       if (!c) return erro("Conversa não encontrada.", 404)
+      // Mídia recebida é privada: entrega um link assinado que vale 24h
+      for (const m of mensagens) if (m.midia?.chave) m.midia.url = linkMidia(m.midia.chave)
       return Response.json({ conversa: c, mensagens })
     }
 
@@ -104,7 +107,9 @@ export default async (req: Request, context: Context) => {
     /* ---------- Enviar mensagem ---------- */
     if (sub === "mensagens") {
       const texto = String(corpo.texto || "").trim().slice(0, 4000)
-      if (!texto) return erro("Escreva a mensagem.")
+      const foto = typeof corpo.midia?.url === "string" && URL_FOTO_ENVIO.test(corpo.midia.url) ? { url: corpo.midia.url } : undefined
+      if (corpo.midia && !foto) return erro("Foto inválida.")
+      if (!texto && !foto) return erro("Escreva a mensagem.")
       const atual: any = await loja().get(`conv/${tel}`, { type: "json" })
       if (!atual) return erro("Conversa não encontrada.", 404)
       if (atual.atendente && atual.atendente !== eu.id && eu.papel !== "gerente") {
@@ -112,16 +117,17 @@ export default async (req: Request, context: Context) => {
       }
       const em = new Date().toISOString()
       let waId: string | undefined
-      if (modo() !== "demo") waId = await enviarMensagem(tel, texto)
+      if (modo() !== "demo") waId = await enviarMensagem(tel, texto, foto)
       const mensagem = await salvarMensagem(tel, {
         de: "loja", texto, em, atendente: eu.id, status: modo() === "demo" ? "simulada" : "enviada", waId,
+        ...(foto ? { midia: { tipo: "imagem", url: foto.url } } : {}),
       })
       const conversa = await atualizarConversa(tel, (c) => {
         if (!c) throw new Error("Conversa não encontrada.")
         if (!c.atendente) c.atendente = eu.id // quem responde primeiro assume
         if (c.etapa === "novo") c.etapa = "atendimento"
         c.naoLidas = 0
-        c.ultima = { texto: texto.slice(0, 140), de: "loja", em }
+        c.ultima = { texto: (texto || "📷 Foto").slice(0, 140), de: "loja", em }
         return c
       })
       return Response.json({ mensagem, conversa })

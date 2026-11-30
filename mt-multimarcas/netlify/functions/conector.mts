@@ -1,6 +1,7 @@
 import type { Config, Context } from "@netlify/functions"
 import { createHash, timingSafeEqual } from "node:crypto"
 import { autorizado, naoAutorizado } from "../lib/auth.mts"
+import { LIMITE_MIDIA, TIPOS_MIDIA, midiaStore, novaChaveMidia, sanitizarMidia } from "../lib/midia.mts"
 import {
   chamarConector, conectorAtivo, limparTel, loja, modo, registrarEntrada, registrarSaidaCelular, telValido,
 } from "../lib/atendimento.mts"
@@ -21,6 +22,22 @@ function tokenDoConector(req: Request): boolean {
 export default async (req: Request, context: Context) => {
   const acao = context.params.acao
 
+  /* ---------- Arquivo de mídia vindo da VPS (foto, áudio...) ---------- */
+  if (acao === "midia" && req.method === "POST") {
+    if (!tokenDoConector(req)) return Response.json({ erro: "Não autorizado" }, { status: 401 })
+    const tipo = req.headers.get("x-tipo") || ""
+    if (!(TIPOS_MIDIA as readonly string[]).includes(tipo)) return Response.json({ erro: "Tipo inválido" }, { status: 400 })
+    const dados = await req.arrayBuffer()
+    if (!dados.byteLength || dados.byteLength > LIMITE_MIDIA) return Response.json({ erro: "Arquivo vazio ou grande demais" }, { status: 413 })
+    let nome = ""
+    try { nome = decodeURIComponent(req.headers.get("x-nome") || "").slice(0, 120) } catch { /* nome inválido */ }
+    const chave = novaChaveMidia()
+    await midiaStore().set(chave, dados, {
+      metadata: { mime: (req.headers.get("content-type") || "application/octet-stream").split(";")[0].slice(0, 80), tipo, nome },
+    })
+    return Response.json({ chave })
+  }
+
   /* ---------- Evento vindo da VPS ---------- */
   if (acao === "evento" && req.method === "POST") {
     if (!tokenDoConector(req)) return Response.json({ erro: "Não autorizado" }, { status: 401 })
@@ -33,8 +50,9 @@ export default async (req: Request, context: Context) => {
     if (e?.tipo !== "mensagem" || !telValido(tel) || !texto || !id) return Response.json({ erro: "Evento inválido" }, { status: 400 })
     if (await loja().get(`wa/${id}`)) return Response.json({ ok: true, repetida: true }) // já registrada (ex.: enviada pelo CRM)
     const em = !isNaN(Date.parse(e.em)) ? new Date(e.em).toISOString() : new Date().toISOString()
-    if (e.deMim) await registrarSaidaCelular(tel, texto, em, id)
-    else await registrarEntrada(tel, String(e.nome || "").slice(0, 60), texto, em, id)
+    const midia = sanitizarMidia(e.midia)
+    if (e.deMim) await registrarSaidaCelular(tel, texto, em, id, midia)
+    else await registrarEntrada(tel, String(e.nome || "").slice(0, 60), texto, em, id, midia)
     return Response.json({ ok: true })
   }
 

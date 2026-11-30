@@ -13,6 +13,12 @@
   <link rel="stylesheet" href="../vendor/fontawesome/css/all.min.css">
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="admin.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MT Painel">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body class="admin">
 
@@ -73,6 +79,15 @@
         </div>
       </div>
 
+      <div class="conexao notif cartao" id="notifBox" hidden>
+        <i class="fa-solid fa-bell notif__icone"></i>
+        <div><b id="notifTitulo"></b><span id="notifTexto"></span></div>
+        <div class="conexao__acoes">
+          <button class="btn btn--ouro btn--sm" id="btnNotif" hidden><i class="fa-solid fa-bell"></i> Ativar notificações</button>
+          <button class="btn btn--contorno btn--sm" id="btnNotifTeste" hidden><i class="fa-solid fa-paper-plane"></i> Testar</button>
+        </div>
+      </div>
+
       <div class="conexao cartao" id="conexao" hidden>
         <span class="conexao__ponto" id="conexaoPonto"></span>
         <div><b id="conexaoTitulo"></b><span id="conexaoTexto"></span></div>
@@ -120,7 +135,9 @@
             <div class="chat__msgs" id="chatMsgs"></div>
             <div class="chat__aviso" id="chat24h" hidden></div>
             <div class="rapidas" id="rapidas"></div>
+            <div class="anexo" id="anexo" hidden></div>
             <form class="chat__envio" id="formEnvio">
+              <button type="button" class="icone" id="btnFotoChat" title="Enviar foto" aria-label="Enviar foto"><i class="fa-solid fa-image"></i></button>
               <button type="button" class="icone" id="btnMotoChat" title="Enviar moto do estoque" aria-label="Enviar moto do estoque"><i class="fa-solid fa-motorcycle"></i></button>
               <textarea id="txtEnvio" rows="1" placeholder="Escreva uma mensagem..." aria-label="Mensagem"></textarea>
               <button class="btn btn--ouro chat__enviar" type="submit" id="btnEnviar" aria-label="Enviar"><i class="fa-solid fa-paper-plane"></i></button>
@@ -356,6 +373,7 @@
   </datalist>
 
   <input type="file" id="inputFotos" accept="image/*" multiple hidden>
+  <input type="file" id="inputFotoChat" accept="image/*" hidden>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="../js/dados.js"></script>

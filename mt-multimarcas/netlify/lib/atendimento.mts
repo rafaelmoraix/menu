@@ -1,5 +1,6 @@
 import { getStore } from "@netlify/blobs"
 import { randomBytes } from "node:crypto"
+import { notificar } from "./push.mts"
 
 /* ============================================================
    Atendimento (CRM de WhatsApp)
@@ -34,7 +35,12 @@ export type Mensagem = {
   atendente?: string | null // id de quem enviou (mensagens da loja)
   status?: "simulada" | "enviada" | "entregue" | "lida" | "falhou" | "celular"
   waId?: string
+  // Foto/áudio/vídeo/documento: chave = arquivo privado (recebido); url = foto pública (enviada pela loja)
+  midia?: { tipo: string; chave?: string; url?: string; mime?: string; nome?: string; grande?: boolean }
 }
+
+export type MidiaEnvio = { url: string }
+export const URL_FOTO_ENVIO = /^\/(fotos\/[A-Za-z0-9._-]+|img\/[A-Za-z0-9._\/-]+)$/
 
 export const whatsappAtivo = () => !!(Netlify.env.get("WHATSAPP_TOKEN") && Netlify.env.get("WHATSAPP_PHONE_ID"))
 export const conectorAtivo = () => !!(Netlify.env.get("CONECTOR_URL") && (Netlify.env.get("CONECTOR_TOKEN") || "").length >= 20)
@@ -92,9 +98,9 @@ export async function listarMensagens(tel: string): Promise<Mensagem[]> {
 }
 
 /** Mensagem que chegou do cliente (WhatsApp real ou simulada). */
-export async function registrarEntrada(tel: string, nome: string, texto: string, em = agora(), waId?: string) {
-  await salvarMensagem(tel, { de: "cliente", texto, em, waId })
-  return atualizarConversa(tel, (c) => ({
+export async function registrarEntrada(tel: string, nome: string, texto: string, em = agora(), waId?: string, midia?: Mensagem["midia"]) {
+  await salvarMensagem(tel, { de: "cliente", texto, em, waId, ...(midia ? { midia } : {}) })
+  const conversa = await atualizarConversa(tel, (c) => ({
     tel,
     nome: (nome || c?.nome || "").slice(0, 60) || `+${tel}`,
     atendente: c?.atendente ?? null,
@@ -107,6 +113,14 @@ export async function registrarEntrada(tel: string, nome: string, texto: string,
     criadoEm: c?.criadoEm ?? em,
     atualizadoEm: em,
   }))
+  // Avisa no celular: conversa sem dono -> equipe toda; com dono -> só quem está atendendo
+  await notificar(conversa.atendente ? [conversa.atendente] : "todos", {
+    title: conversa.atendente ? conversa.nome : `Novo cliente: ${conversa.nome}`,
+    body: texto,
+    tag: `conv-${tel}`,
+    url: `/admin/#conversa=${tel}`,
+  })
+  return conversa
 }
 
 /** Chama o conector da VPS (modo QR code). */
@@ -129,15 +143,15 @@ export async function chamarConector(caminho: string, corpo?: object) {
 }
 
 /** Envia pelo canal ativo e devolve o id da mensagem no WhatsApp. */
-export async function enviarMensagem(tel: string, texto: string): Promise<string | undefined> {
-  if (modo() === "whatsapp") return enviarWhatsApp(tel, texto)
-  if (modo() === "qrcode") return (await chamarConector("/enviar", { tel, texto }))?.id || undefined
+export async function enviarMensagem(tel: string, texto: string, midia?: MidiaEnvio): Promise<string | undefined> {
+  if (modo() === "whatsapp") return enviarWhatsApp(tel, texto, midia)
+  if (modo() === "qrcode") return (await chamarConector("/enviar", { tel, texto, ...(midia ? { midia } : {}) }))?.id || undefined
   return undefined
 }
 
 /** Mensagem que alguém da loja mandou direto pelo celular. */
-export async function registrarSaidaCelular(tel: string, texto: string, em: string, waId?: string) {
-  await salvarMensagem(tel, { de: "loja", texto, em, atendente: null, status: "celular", waId })
+export async function registrarSaidaCelular(tel: string, texto: string, em: string, waId?: string, midia?: Mensagem["midia"]) {
+  await salvarMensagem(tel, { de: "loja", texto, em, atendente: null, status: "celular", waId, ...(midia ? { midia } : {}) })
   return atualizarConversa(tel, (c) => ({
     tel, nome: c?.nome || `+${tel}`, atendente: c?.atendente ?? null, etapa: c?.etapa ?? "atendimento",
     notas: c?.notas ?? "", naoLidas: 0, ultima: { texto: texto.slice(0, 140), de: "loja", em },
@@ -146,12 +160,16 @@ export async function registrarSaidaCelular(tel: string, texto: string, em: stri
 }
 
 /** Envia texto pelo WhatsApp oficial (Cloud API da Meta). */
-export async function enviarWhatsApp(tel: string, texto: string): Promise<string> {
+export async function enviarWhatsApp(tel: string, texto: string, midia?: MidiaEnvio): Promise<string> {
+  const site = (Netlify.env.get("URL") || "https://mt-multimarcas-catalogo.netlify.app").replace(/\/$/, "")
+  const corpo = midia
+    ? { messaging_product: "whatsapp", to: tel, type: "image", image: { link: site + midia.url, ...(texto ? { caption: texto } : {}) } }
+    : { messaging_product: "whatsapp", to: tel, type: "text", text: { body: texto, preview_url: true } }
   const versao = Netlify.env.get("WHATSAPP_API_VERSION") || "v27.0"
   const r = await fetch(`https://graph.facebook.com/${versao}/${Netlify.env.get("WHATSAPP_PHONE_ID")}/messages`, {
     method: "POST",
     headers: { authorization: `Bearer ${Netlify.env.get("WHATSAPP_TOKEN")}`, "content-type": "application/json" },
-    body: JSON.stringify({ messaging_product: "whatsapp", to: tel, type: "text", text: { body: texto, preview_url: true } }),
+    body: JSON.stringify(corpo),
     signal: AbortSignal.timeout(15000),
   })
   const dados: any = await r.json().catch(() => ({}))

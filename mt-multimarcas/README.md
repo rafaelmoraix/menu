@@ -65,6 +65,17 @@ Conexão não oficial, como o WhatsApp Web (risco de bloqueio do número pelo Wh
 Arquivos do conector: `site/instalar/` (conector.mjs, package.json, instalar.sh).
 Logs na VPS: `journalctl -u mt-conector -f`. Se a API oficial for configurada depois, ela tem prioridade.
 
+### Fotos, áudios e notificações
+
+- O conector baixa fotos, áudios (convertidos para MP3 com ffmpeg), vídeos e documentos e envia ao site
+  (`/api/conector/midia`, até ~4 MB; maiores aparecem como "veja no celular"). Os arquivos ficam no Blobs
+  `midia` e só abrem pelo painel com link assinado de 24 h (`/midia/:chave`). Tipos que não são foto,
+  áudio, vídeo ou PDF sempre viram download.
+- No chat dá para anexar foto (botão 🖼️) e a moto do estoque vai com a capa.
+- Notificações (Web Push): `VAPID_PUBLIC` e `VAPID_PRIVATE` na Netlify. No iPhone (iOS 16.4+) o painel
+  precisa ser adicionado à Tela de Início; depois, botão "Ativar notificações" na aba Atendimento.
+  Conversa sem dono avisa todos; com dono, só quem atende.
+
 ### Ligar o WhatsApp oficial (Meta Cloud API, modo coexistência)
 
 Variáveis na Netlify (depois, publicar de novo):
