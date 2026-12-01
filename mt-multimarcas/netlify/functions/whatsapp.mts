@@ -1,6 +1,6 @@
 import type { Config } from "@netlify/functions"
 import { createHmac, timingSafeEqual } from "node:crypto"
-import { limparTel, loja, registrarEntrada, registrarSaidaCelular, telValido } from "../lib/atendimento.mts"
+import { limparTel, loja, registrarEntrada, registrarSaidaCelular, sanitizarOrigem, telValido } from "../lib/atendimento.mts"
 
 /* Webhook do WhatsApp oficial (Meta Cloud API)
    URL para cadastrar na Meta: https://<site>/api/whatsapp/webhook
@@ -64,7 +64,9 @@ export default async (req: Request) => {
         const tel = limparTel(m.from)
         if (!telValido(tel) || (m.id && (await loja().get(`wa/${m.id}`)))) continue // ignora repetidas
         const em = m.timestamp ? new Date(Number(m.timestamp) * 1000).toISOString() : new Date().toISOString()
-        await registrarEntrada(tel, nomes[m.from] || "", textoDe(m), em, m.id)
+        const r = m.referral
+        const origem = r ? sanitizarOrigem({ tipo: "anuncio", titulo: r.headline, texto: r.body, link: r.source_url, id: r.source_id, plataforma: r.source_type }) : undefined
+        await registrarEntrada(tel, nomes[m.from] || "", textoDe(m), em, m.id, undefined, origem)
       }
 
       // Status das mensagens enviadas (✓ enviada, ✓✓ entregue, lida)

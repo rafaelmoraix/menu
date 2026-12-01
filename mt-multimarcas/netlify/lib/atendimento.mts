@@ -23,6 +23,7 @@ export type Conversa = {
   naoLidas: number
   ultima: { texto: string; de: "cliente" | "loja"; em: string } | null
   ultimaEntradaEm: string | null // última msg do cliente (regra das 24h do WhatsApp)
+  origem?: Origem // de onde o cliente veio (anúncio, site)
   criadoEm: string
   atualizadoEm: string
 }
@@ -40,6 +41,25 @@ export type Mensagem = {
 }
 
 export type MidiaEnvio = { url: string }
+export type Origem = { tipo: "anuncio" | "site"; titulo?: string; texto?: string; link?: string; id?: string; plataforma?: string; em?: string }
+
+/** Limpa os dados de origem (anúncio) vindos do WhatsApp. */
+export function sanitizarOrigem(o: any): Origem | undefined {
+  if (!o || o.tipo !== "anuncio") return undefined
+  const s = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "")
+  const link = s(o.link, 500)
+  return {
+    tipo: "anuncio",
+    titulo: s(o.titulo, 200), texto: s(o.texto, 300), id: s(o.id, 100), plataforma: s(o.plataforma, 40),
+    link: /^https:\/\//.test(link) ? link : "",
+  }
+}
+
+/** Avisa os painéis abertos (via VPS) que algo mudou. Nunca lança erro. */
+export async function avisarTempoReal(tel?: string) {
+  if (modo() !== "qrcode") return
+  try { await chamarConector("/aviso", { tel: tel || null }) } catch { /* VPS fora: o painel atualiza sozinho em instantes */ }
+}
 export const URL_FOTO_ENVIO = /^\/(fotos\/[A-Za-z0-9._-]+|img\/[A-Za-z0-9._\/-]+)$/
 
 export const whatsappAtivo = () => !!(Netlify.env.get("WHATSAPP_TOKEN") && Netlify.env.get("WHATSAPP_PHONE_ID"))
@@ -98,7 +118,7 @@ export async function listarMensagens(tel: string): Promise<Mensagem[]> {
 }
 
 /** Mensagem que chegou do cliente (WhatsApp real ou simulada). */
-export async function registrarEntrada(tel: string, nome: string, texto: string, em = agora(), waId?: string, midia?: Mensagem["midia"]) {
+export async function registrarEntrada(tel: string, nome: string, texto: string, em = agora(), waId?: string, midia?: Mensagem["midia"], origem?: Origem) {
   await salvarMensagem(tel, { de: "cliente", texto, em, waId, ...(midia ? { midia } : {}) })
   const conversa = await atualizarConversa(tel, (c) => ({
     tel,
@@ -112,6 +132,9 @@ export async function registrarEntrada(tel: string, nome: string, texto: string,
     ultimaEntradaEm: em,
     criadoEm: c?.criadoEm ?? em,
     atualizadoEm: em,
+    // Origem: anúncio (vem do WhatsApp) ou o botão "Tenho interesse" do site
+    origem: origem ? { ...origem, em }
+      : c?.origem ?? (/site da MT Multimarcas/i.test(texto) ? { tipo: "site" as const, em } : undefined),
   }))
   // Avisa no celular: conversa sem dono -> equipe toda; com dono -> só quem está atendendo
   await notificar(conversa.atendente ? [conversa.atendente] : "todos", {

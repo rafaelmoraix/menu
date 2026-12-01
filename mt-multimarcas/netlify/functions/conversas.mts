@@ -3,7 +3,7 @@ import { autorizado, equipe, naoAutorizado } from "../lib/auth.mts"
 import { linkMidia } from "../lib/midia.mts"
 import {
   ETAPAS, apagarDemo, atualizarConversa, enviarMensagem, limparTel, listarConversas, listarMensagens,
-  loja, modo, registrarEntrada, salvarMensagem, semearDemo, telValido, URL_FOTO_ENVIO, type Etapa,
+  avisarTempoReal, loja, modo, registrarEntrada, salvarMensagem, semearDemo, telValido, URL_FOTO_ENVIO, type Etapa,
 } from "../lib/atendimento.mts"
 
 // GET  /api/conversas                    -> lista de conversas + equipe + modo
@@ -20,6 +20,8 @@ export default async (req: Request, context: Context) => {
   if (!eu) return naoAutorizado()
   const time = equipe()
   const nomeDe = (id: string | null) => time.find((u) => u.id === id)?.nome || "outra pessoa"
+  // Dono que saiu da equipe (ex.: atendente removido) conta como "ninguém atendendo"
+  const donoValido = (id: string | null | undefined) => (id && time.some((u) => u.id === id) ? id : null)
   const { alvo, sub } = context.params
 
   try {
@@ -28,7 +30,8 @@ export default async (req: Request, context: Context) => {
       if (modo() === "demo" && !(await loja().get("demo-semeada"))) {
         await semearDemo(time.filter((u) => u.papel === "atendente").map((u) => u.id))
       }
-      return Response.json({ modo: modo(), eu, equipe: time, conversas: await listarConversas() })
+      const conversas = (await listarConversas()).map((c) => ({ ...c, atendente: donoValido(c.atendente) }))
+      return Response.json({ modo: modo(), eu, equipe: time, conversas })
     }
 
     let corpo: any = {}
@@ -66,7 +69,8 @@ export default async (req: Request, context: Context) => {
       const acao = String(corpo.acao || "")
       const conversa = await atualizarConversa(tel, (c) => {
         if (!c) throw new Error("Conversa não encontrada.")
-        const dono = c.atendente
+        const dono = donoValido(c.atendente)
+        c.atendente = dono
         const podeMexer = !dono || dono === eu.id || eu.papel === "gerente"
         switch (acao) {
           case "assumir":
@@ -101,6 +105,7 @@ export default async (req: Request, context: Context) => {
         }
         return c
       })
+      if (acao !== "lida") await avisarTempoReal(tel)
       return Response.json({ conversa })
     }
 
@@ -112,7 +117,7 @@ export default async (req: Request, context: Context) => {
       if (!texto && !foto) return erro("Escreva a mensagem.")
       const atual: any = await loja().get(`conv/${tel}`, { type: "json" })
       if (!atual) return erro("Conversa não encontrada.", 404)
-      if (atual.atendente && atual.atendente !== eu.id && eu.papel !== "gerente") {
+      if (donoValido(atual.atendente) && atual.atendente !== eu.id && eu.papel !== "gerente") {
         return erro(`Esta conversa está com ${nomeDe(atual.atendente)}. Peça para transferir para você.`, 409)
       }
       const em = new Date().toISOString()
@@ -124,12 +129,13 @@ export default async (req: Request, context: Context) => {
       })
       const conversa = await atualizarConversa(tel, (c) => {
         if (!c) throw new Error("Conversa não encontrada.")
-        if (!c.atendente) c.atendente = eu.id // quem responde primeiro assume
+        if (!donoValido(c.atendente)) c.atendente = eu.id // quem responde primeiro assume
         if (c.etapa === "novo") c.etapa = "atendimento"
         c.naoLidas = 0
         c.ultima = { texto: (texto || "📷 Foto").slice(0, 140), de: "loja", em }
         return c
       })
+      await avisarTempoReal(tel)
       return Response.json({ mensagem, conversa })
     }
 

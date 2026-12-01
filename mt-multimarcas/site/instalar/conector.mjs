@@ -9,7 +9,7 @@ import makeWASocket, { Browsers, DisconnectReason, downloadMediaMessage, fetchLa
 import QRCode from "qrcode"
 import pino from "pino"
 import http from "node:http"
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto"
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto"
 import { readFile, rm, writeFile } from "node:fs/promises"
 import { execFile } from "node:child_process"
 import { tmpdir } from "node:os"
@@ -155,6 +155,24 @@ async function enviarAoSite(evento) {
   if (!r.ok) throw new Error(`site respondeu ${r.status}`)
 }
 
+/* De qual anúncio o cliente veio (anúncios "clique para o WhatsApp" do Facebook/Instagram) */
+function origemDe(msg) {
+  const c = conteudo(msg)
+  if (!c) return null
+  const ctx = c.extendedTextMessage?.contextInfo || c.imageMessage?.contextInfo || c.videoMessage?.contextInfo
+    || c.messageContextInfo || Object.values(c).find((v) => v && typeof v === "object" && v.contextInfo)?.contextInfo
+  const ad = ctx?.externalAdReply
+  if (!ad && !ctx?.conversionSource && !ctx?.entryPointConversionSource) return null
+  return {
+    tipo: "anuncio",
+    titulo: String(ad?.title || "").slice(0, 200),
+    texto: String(ad?.body || "").slice(0, 300),
+    link: String(ad?.sourceUrl || "").slice(0, 500),
+    id: String(ad?.sourceId || "").slice(0, 100),
+    plataforma: String(ctx?.entryPointConversionApp || ad?.sourceType || ctx?.conversionSource || "").slice(0, 40),
+  }
+}
+
 async function repassar(m) {
   const tel = await telefoneDe(m.key)
   const texto = textoDe(m.message)
@@ -168,15 +186,16 @@ async function repassar(m) {
     em: new Date(Number(m.messageTimestamp || Date.now() / 1000) * 1000).toISOString(),
     deMim: !!m.key.fromMe, // mensagem enviada pelo celular da loja
     midia: await baixarMidia(m).catch((e) => { console.error("Mídia:", e.message); return null }),
+    origem: m.key.fromMe ? null : origemDe(m.message),
   }
-  try { await enviarAoSite(evento) } catch (e) {
+  try { await enviarAoSite(evento); avisarPainel(tel) } catch (e) {
     console.error("Site indisponível, guardando para tentar de novo:", e.message)
     fila.push(evento)
   }
 }
 setInterval(async () => {
   while (fila.length) {
-    try { await enviarAoSite(fila[0]); fila.shift() } catch { break }
+    try { await enviarAoSite(fila[0]); avisarPainel(fila[0].tel); fila.shift() } catch { break }
   }
 }, 30000)
 
@@ -196,6 +215,34 @@ async function enviar(tel, texto, midia) {
   return enviada?.key?.id || ""
 }
 
+/* ---------------- Tempo real: avisa os painéis abertos na hora ----------------
+   O painel abre uma conexão aqui (EventSource) com um "ticket" que o site assina
+   com o mesmo token. Quando algo muda, o painel busca os dados no site. */
+const paineis = new Set()
+function avisarPainel(tel) {
+  const linha = `data: ${JSON.stringify({ tel: tel || null, em: Date.now() })}\n\n`
+  for (const r of paineis) r.write(linha)
+}
+setInterval(() => { for (const r of paineis) r.write(": ping\n\n") }, 25000)
+
+function ticketValido(ticket) {
+  const [usuario, exp, sig] = String(ticket || "").split(".")
+  if (!usuario || !exp || !sig || !/^\d+$/.test(exp) || Number(exp) < Date.now()) return false
+  const certo = createHmac("sha256", TOKEN).update(`tempo-real:${usuario}:${exp}`).digest("base64url")
+  const a = Buffer.from(certo), b = Buffer.from(sig)
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
+function abrirTempoReal(req, res) {
+  const ticket = new URL(req.url, "http://x").searchParams.get("ticket")
+  const cors = { "access-control-allow-origin": SITE }
+  if (!ticketValido(ticket)) { res.writeHead(401, cors); return res.end() }
+  res.writeHead(200, { ...cors, "content-type": "text/event-stream", "cache-control": "no-cache", connection: "keep-alive", "x-accel-buffering": "no" })
+  res.write("retry: 3000\n: conectado\n\n")
+  paineis.add(res)
+  req.on("close", () => paineis.delete(res))
+}
+
 /* ---------------- API para o site (protegida por token) ---------------- */
 const hash = (s) => createHash("sha256").update(String(s)).digest()
 const autorizado = (req) => timingSafeEqual(hash((req.headers.authorization || "").replace(/^Bearer\s+/i, "")), hash(TOKEN))
@@ -212,6 +259,7 @@ function lerCorpo(req) {
 http.createServer(async (req, res) => {
   try {
     if (req.url === "/saude") return json(res, 200, { ok: true })
+    if (req.method === "GET" && req.url.startsWith("/tempo-real?")) return abrirTempoReal(req, res)
     if (!autorizado(req)) return json(res, 401, { erro: "Não autorizado" })
 
     if (req.method === "GET" && req.url === "/status") return json(res, 200, estado)
@@ -221,6 +269,12 @@ http.createServer(async (req, res) => {
       const numero = String(tel || "").replace(/\D/g, "")
       if (!/^\d{10,15}$/.test(numero) || (!texto && !midia?.url)) return json(res, 400, { erro: "Telefone ou texto inválido" })
       return json(res, 200, { id: await enviar(numero, String(texto || "").slice(0, 4000), midia) })
+    }
+
+    if (req.method === "POST" && req.url === "/aviso") {
+      const { tel } = await lerCorpo(req)
+      avisarPainel(String(tel || "").replace(/\D/g, "") || null)
+      return json(res, 200, { ok: true, paineis: paineis.size })
     }
 
     if (req.method === "POST" && req.url === "/parear") {

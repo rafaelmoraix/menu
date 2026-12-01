@@ -449,3 +449,27 @@ legend { font-family: var(--fonte-titulo); font-weight: 800; color: var(--ouro);
 .anexo img, .anexo__carregando { width: 54px; height: 54px; border-radius: 8px; object-fit: cover; display: grid; place-items: center; background: var(--preto); flex-shrink: 0; }
 .anexo span { flex: 1; }
 .notif__icone { font-size: 1.3rem; color: var(--ouro-claro); }
+
+/* Faixa grande: quem está atendendo */
+.chat__dono {
+  --cor: #9aa5b1;
+  padding: 10px 14px; font-family: var(--fonte-titulo); font-weight: 900; letter-spacing: .06em; font-size: .92rem;
+  color: #0b0907; background: var(--cor); display: flex; align-items: center; gap: 8px;
+}
+.chat__dono--livre { color: var(--texto); background: repeating-linear-gradient(135deg, #2a2418 0 10px, #221d14 10px 20px); }
+.conv--com-dono { box-shadow: inset 4px 0 0 var(--cor); }
+.origem { font-size: .7rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: rgba(255,255,255,.06); color: var(--texto-2); white-space: nowrap; }
+.origem--ad { background: rgba(199,125,255,.16); color: #d8b4fe; }
+.chat__origem {
+  display: flex; align-items: center; gap: 10px; padding: 9px 14px; font-size: .85rem; color: var(--texto-2);
+  background: rgba(199,125,255,.08); border-bottom: 1px solid rgba(199,125,255,.25);
+}
+.chat__origem > i { color: #d8b4fe; }
+.chat__origem div { flex: 1; min-width: 0; }
+.chat__origem small { display: block; color: var(--texto-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat__origem a { color: #d8b4fe; font-weight: 700; white-space: nowrap; }
+/* iPhone: respeita a barra de baixo (gesto) e o entalhe */
+.chat__envio { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+@media (max-width: 760px) {
+  .atend-grid--chat .chat__cab { padding-top: calc(12px + env(safe-area-inset-top)); }
+}

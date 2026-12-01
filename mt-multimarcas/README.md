@@ -76,6 +76,15 @@ Logs na VPS: `journalctl -u mt-conector -f`. Se a API oficial for configurada de
   precisa ser adicionado à Tela de Início; depois, botão "Ativar notificações" na aba Atendimento.
   Conversa sem dono avisa todos; com dono, só quem atende.
 
+### Tempo real e origem do cliente
+
+- A VPS avisa os painéis abertos na hora (`/tempo-real`, Server-Sent Events, com ticket assinado pelo
+  site em `/api/conector/ticket`). O painel só busca dados no site quando algo muda; sem o tempo real,
+  confere a cada 10 s. Isso economiza o plano grátis da Netlify (300 créditos/mês; cada publicação ~15).
+- Origem: anúncios "clique para o WhatsApp" (Facebook/Instagram) chegam com título/link do anúncio
+  (Baileys `contextInfo.externalAdReply`; API oficial `referral`). Mensagens do botão do site ficam como "Site".
+- Atendente removido da variável `ATENDENTES`: as conversas dele voltam a contar como "ninguém atendendo".
+
 ### Ligar o WhatsApp oficial (Meta Cloud API, modo coexistência)
 
 Variáveis na Netlify (depois, publicar de novo):

@@ -695,6 +695,24 @@
     } catch (_) {}
   }
 
+  /* ---------- De onde o cliente veio ---------- */
+  function seloOrigem(o) {
+    if (!o) return "";
+    if (o.tipo === "site") return `<span class="origem"><i class="fa-solid fa-globe"></i> Site</span>`;
+    const pl = /insta/i.test(o.plataforma || "") ? "Instagram" : /face|fb/i.test(o.plataforma || "") ? "Facebook" : "Anúncio";
+    return `<span class="origem origem--ad" title="${esc(o.titulo || "")}"><i class="fa-solid fa-bullhorn"></i> ${pl === "Anúncio" ? "Anúncio" : "Anúncio " + pl}</span>`;
+  }
+  function renderOrigem(c) {
+    const box = $("#chatOrigem");
+    const o = c?.origem;
+    box.hidden = !o;
+    if (!o) return;
+    if (o.tipo === "site") { box.innerHTML = `<i class="fa-solid fa-globe"></i> Veio pelo <b>site</b> (botão "Tenho interesse")`; return; }
+    const pl = /insta/i.test(o.plataforma || "") ? " no Instagram" : /face|fb/i.test(o.plataforma || "") ? " no Facebook" : "";
+    box.innerHTML = `<i class="fa-solid fa-bullhorn"></i> <div>Veio de um <b>anúncio${pl}</b>${o.titulo ? `: <b>${esc(o.titulo)}</b>` : ""}${o.texto ? `<small>${esc(o.texto)}</small>` : ""}</div>
+      ${o.link ? `<a href="${esc(o.link)}" target="_blank" rel="noopener noreferrer">Ver anúncio</a>` : ""}`;
+  }
+
   /* ---------- Carregar lista ---------- */
   async function carregarConversas(silencioso = false) {
     try {
@@ -744,7 +762,7 @@
     $("#listaConv").innerHTML = lista.length ? lista.map((c) => {
       const dono = c.atendente;
       return `
-      <li class="conv${c.tel === atend.aberta ? " conv--ativa" : ""}${c.naoLidas ? " conv--naolida" : ""}" data-tel="${esc(c.tel)}" tabindex="0">
+      <li class="conv${c.tel === atend.aberta ? " conv--ativa" : ""}${c.naoLidas ? " conv--naolida" : ""}${dono ? " conv--com-dono" : ""}" style="--cor:${dono ? corPessoa(dono) : "transparent"}" data-tel="${esc(c.tel)}" tabindex="0">
         <span class="avatar">${esc(iniciais(c.nome))}</span>
         <div class="conv__meio">
           <div class="conv__linha"><b>${esc(c.nome)}</b><time>${c.ultima ? quando(c.ultima.em) : ""}</time></div>
@@ -752,6 +770,7 @@
           <div class="conv__tags">
             <span class="etapa etapa--${c.etapa}">${ETAPAS[c.etapa]}</span>
             ${dono ? `<span class="dono" style="--cor:${corPessoa(dono)}"><i class="fa-solid fa-headset"></i> ${esc(nomePessoa(dono))}</span>` : `<span class="dono dono--livre">Ninguém atendendo</span>`}
+            ${seloOrigem(c.origem)}
           </div>
         </div>
         ${c.naoLidas ? `<span class="bolinha">${c.naoLidas}</span>` : ""}
@@ -865,8 +884,15 @@
         <option value="">Transferir para...</option>
         ${outros.map((u) => `<option value="${esc(u.id)}">${esc(u.nome)}</option>`).join("")}
       </select>` : "";
+    const faixa = $("#chatDono");
+    faixa.style.setProperty("--cor", dono ? corPessoa(dono) : "#9aa5b1");
+    faixa.className = `chat__dono${dono ? "" : " chat__dono--livre"}`;
+    faixa.innerHTML = dono
+      ? `<i class="fa-solid fa-headset"></i> ${souEu ? "VOCÊ ESTÁ ATENDENDO" : esc(nomePessoa(dono)).toUpperCase() + " ESTÁ ATENDENDO"}`
+      : `<i class="fa-solid fa-bell"></i> NINGUÉM ATENDENDO — toque em Assumir`;
+    renderOrigem(c);
     $("#chatBarra").innerHTML = `
-      <div class="barra__quem">
+      <div class="barra__quem" hidden>
         ${dono
           ? `<span class="dono" style="--cor:${corPessoa(dono)}"><i class="fa-solid fa-headset"></i> ${souEu ? "Você está atendendo" : esc(nomePessoa(dono)) + " está atendendo"}</span>`
           : `<span class="dono dono--livre"><i class="fa-solid fa-bell"></i> Ninguém atendendo ainda</span>`}
@@ -1224,17 +1250,45 @@
   });
 
   /* ---------- Atualização automática ---------- */
+  /* Tempo real: a VPS avisa na hora quando algo muda (mensagem nova, alguém assumiu...).
+     Assim o painel não precisa ficar perguntando ao site toda hora (economiza o plano da Netlify). */
+  let fonte = null, tempoRealOk = false, ultimaAtualizacao = 0, agendado = null;
+  function atualizarAgora(tel) {
+    clearTimeout(agendado);
+    agendado = setTimeout(() => {
+      ultimaAtualizacao = Date.now();
+      carregarConversas(true);
+      if (atend.aberta && (!tel || tel === atend.aberta)) carregarMensagens();
+    }, 250);
+  }
+  async function conectarTempoReal() {
+    if (fonte || atend.modo !== "qrcode" || !token) return;
+    try {
+      const { url } = await api("/api/conector/ticket");
+      fonte = new EventSource(url);
+      fonte.onopen = () => { tempoRealOk = true; };
+      fonte.onmessage = (e) => { let d = {}; try { d = JSON.parse(e.data); } catch (_) {} atualizarAgora(d.tel); };
+      fonte.onerror = () => {
+        tempoRealOk = false;
+        if (fonte.readyState === EventSource.CLOSED) { fonte = null; setTimeout(conectarTempoReal, 15000); }
+      };
+    } catch (_) { fonte = null; setTimeout(conectarTempoReal, 30000); }
+  }
   function iniciarAtendimento() {
     clearInterval(atend.timer);
-    carregarConversas().then(atualizarConexao);
+    carregarConversas().then(() => { atualizarConexao(); conectarTempoReal(); });
     let voltas = 0;
     atend.timer = setInterval(() => {
-      if (++voltas % 4 === 0 && document.visibilityState === "visible") atualizarConexao();
       if (document.visibilityState !== "visible" || !token) return;
-      carregarConversas(true);
-      if (atend.aberta && !$("#abaAtendimento").hidden) carregarMensagens();
-    }, 4000);
+      voltas++;
+      if (voltas % 12 === 0) atualizarConexao();
+      // Com tempo real ligado, só confere de vez em quando (segurança). Sem ele, a cada 10s.
+      const intervalo = tempoRealOk ? 90000 : atend.modo === "qrcode" ? 10000 : 8000;
+      if (Date.now() - ultimaAtualizacao >= intervalo) atualizarAgora();
+      conectarTempoReal();
+    }, 5000);
   }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && token) atualizarAgora(); });
 
   /* ---------- Início ---------- */
   (async () => {

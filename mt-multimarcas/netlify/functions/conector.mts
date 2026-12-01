@@ -1,9 +1,9 @@
 import type { Config, Context } from "@netlify/functions"
-import { createHash, timingSafeEqual } from "node:crypto"
+import { createHash, createHmac, timingSafeEqual } from "node:crypto"
 import { autorizado, naoAutorizado } from "../lib/auth.mts"
 import { LIMITE_MIDIA, TIPOS_MIDIA, midiaStore, novaChaveMidia, sanitizarMidia } from "../lib/midia.mts"
 import {
-  chamarConector, conectorAtivo, limparTel, loja, modo, registrarEntrada, registrarSaidaCelular, telValido,
+  chamarConector, conectorAtivo, limparTel, loja, modo, registrarEntrada, registrarSaidaCelular, sanitizarOrigem, telValido,
 } from "../lib/atendimento.mts"
 
 // Ligação com o conector de WhatsApp da VPS (modo QR code)
@@ -52,7 +52,7 @@ export default async (req: Request, context: Context) => {
     const em = !isNaN(Date.parse(e.em)) ? new Date(e.em).toISOString() : new Date().toISOString()
     const midia = sanitizarMidia(e.midia)
     if (e.deMim) await registrarSaidaCelular(tel, texto, em, id, midia)
-    else await registrarEntrada(tel, String(e.nome || "").slice(0, 60), texto, em, id, midia)
+    else await registrarEntrada(tel, String(e.nome || "").slice(0, 60), texto, em, id, midia, sanitizarOrigem(e.origem))
     return Response.json({ ok: true })
   }
 
@@ -62,6 +62,13 @@ export default async (req: Request, context: Context) => {
   if (!conectorAtivo()) return Response.json({ configurado: false })
 
   try {
+    if (acao === "ticket" && req.method === "GET") {
+      // Ticket para o painel receber avisos em tempo real direto da VPS (vale 12h)
+      const exp = String(Date.now() + 12 * 3600 * 1000)
+      const sig = createHmac("sha256", Netlify.env.get("CONECTOR_TOKEN") || "").update(`tempo-real:${eu.id}:${exp}`).digest("base64url")
+      const base = (Netlify.env.get("CONECTOR_URL") || "").replace(/\/$/, "")
+      return Response.json({ url: `${base}/tempo-real?ticket=${encodeURIComponent(`${eu.id}.${exp}.${sig}`)}` })
+    }
     if (acao === "status" && req.method === "GET") {
       const s = await chamarConector("/status")
       return Response.json({ configurado: true, conectado: !!s.conectado, numero: s.numero || null, qr: s.qr || null, desde: s.desde || null })
