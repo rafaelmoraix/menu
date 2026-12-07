@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto"
 
 const VALIDADE_MS = 30 * 24 * 60 * 60 * 1000 // 30 dias
 
-export type Usuario = { id: string; nome: string; papel: "gerente" | "atendente" }
+export type Usuario = { id: string; nome: string; papel: "gerente" | "atendente" | "operador" }
 type Conta = Usuario & { senha: string }
 
 /**
@@ -19,16 +19,19 @@ function contas(): Conta[] {
     const extra = JSON.parse(Netlify.env.get("ATENDENTES") || "[]")
     for (const a of Array.isArray(extra) ? extra : []) {
       const id = String(a?.id || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 20)
-      if (!id || id === "gerente" || typeof a?.senha !== "string" || a.senha.length < 6) continue
+      if (!id || id === "gerente" || id === "operador" || typeof a?.senha !== "string" || a.senha.length < 6) continue
       lista.push({ id, nome: String(a.nome || id).slice(0, 40), papel: "atendente", senha: a.senha })
     }
   } catch { /* ATENDENTES mal formatado: ignora */ }
+  // Operador: acesso escondido (não aparece na lista de login nem na equipe). Senha em OPERADOR_SENHA.
+  const op = Netlify.env.get("OPERADOR_SENHA")
+  if (op && op.length >= 10) lista.push({ id: "operador", nome: "Operador", papel: "operador", senha: op })
   return lista
 }
 
 /** Lista pública da equipe (sem senhas), para a tela de login e o painel. */
 export function equipe(): Usuario[] {
-  return contas().map(({ id, nome, papel }) => ({ id, nome, papel }))
+  return contas().filter((c) => c.papel !== "operador").map(({ id, nome, papel }) => ({ id, nome, papel }))
 }
 
 function assinar(dado: string, chave: string): string {

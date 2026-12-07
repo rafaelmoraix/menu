@@ -85,6 +85,20 @@ Logs na VPS: `journalctl -u mt-conector -f`. Se a API oficial for configurada de
   (Baileys `contextInfo.externalAdReply`; API oficial `referral`). Mensagens do botão do site ficam como "Site".
 - Atendente removido da variável `ATENDENTES`: as conversas dele voltam a contar como "ninguém atendendo".
 
+### Documentos, OLX e Tráfego pago
+
+- **Documentos do cliente** (botão 📁 no chat): PDF/foto anexados por conversa (`/api/documentos/:tel`),
+  privados (Blobs `midia`, link assinado). O cliente não recebe nada. Também dá para salvar nos documentos
+  uma foto/documento que o cliente mandou.
+- **Operador**: acesso escondido (`OPERADOR_SENHA`), entra por `/admin/#operador`. Não aparece no login
+  nem na equipe.
+- **Aba OLX** (`/api/olx`): a equipe direciona motos do estoque (5 por semana para a loja, semana começa
+  segunda 00h de Brasília; recusado/cancelado devolvem a vaga). O Operador vê a fila com o texto do anúncio,
+  publica na OLX e marca como ativo (30 dias) ou recusa. Notificação para o Operador a cada pedido.
+- **Aba Tráfego pago** (`/api/trafego`): campanhas da conta de anúncios da Meta (gasto, conversas, cliques,
+  alcance), pausar/ativar e orçamento diário (gerente/Operador). O token e o ID da conta ficam **só na VPS**
+  (`/opt/mt-conector/meta.json`, permissão 600); o Operador conecta pela própria aba.
+
 ### Ligar o WhatsApp oficial (Meta Cloud API, modo coexistência)
 
 Variáveis na Netlify (depois, publicar de novo):

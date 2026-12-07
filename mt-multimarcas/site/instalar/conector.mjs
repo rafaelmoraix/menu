@@ -243,6 +243,106 @@ function abrirTempoReal(req, res) {
   req.on("close", () => paineis.delete(res))
 }
 
+/* ---------------- Tráfego pago (Meta Ads) ----------------
+   O token da conta de anúncios fica SÓ aqui na VPS (arquivo meta.json, permissão 600).
+   O site pede os dados e as alterações por esta API protegida. */
+const ARQ_META = "./meta.json"
+const GRAPH = process.env.META_GRAPH_URL || "https://graph.facebook.com/v27.0" // (META_GRAPH_URL só para teste)
+let meta = null
+readFile(ARQ_META, "utf8").then((t) => { meta = JSON.parse(t) }).catch(() => { meta = null })
+
+function erroMeta(e) {
+  const c = e?.code
+  if (c === 190) return "O token da Meta é inválido ou expirou. Conecte a conta de novo."
+  if (c === 10 || c === 200 || (c >= 200 && c < 300)) return "O token não tem permissão para essa conta de anúncios (precisa de ads_read e ads_management)."
+  if (c === 100) return `A Meta recusou o pedido: ${e?.error_user_msg || e?.message || "parâmetro inválido"}`
+  if (c === 17 || c === 4 || c === 613) return "A Meta pediu para esperar um pouco (muitas consultas). Tente de novo em alguns minutos."
+  return `Erro da Meta: ${e?.error_user_msg || e?.message || "desconhecido"}`
+}
+
+async function graph(caminho, params = {}, metodo = "GET", token = meta?.token) {
+  if (!token) throw Object.assign(new Error("Conta de anúncios não conectada."), { status: 409 })
+  const url = new URL(GRAPH + caminho)
+  const corpo = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) (metodo === "GET" ? url.searchParams : corpo).set(k, String(v))
+  ;(metodo === "GET" ? url.searchParams : corpo).set("access_token", token)
+  const r = await fetch(url, { method: metodo, body: metodo === "GET" ? undefined : corpo, signal: AbortSignal.timeout(25000) })
+  const d = await r.json().catch(() => ({}))
+  if (!r.ok || d.error) throw Object.assign(new Error(erroMeta(d.error)), { status: 502 })
+  return d
+}
+
+const contaInfo = () => meta ? { id: meta.conta, nome: meta.nome, moeda: meta.moeda } : null
+const PERIODOS = ["today", "yesterday", "last_7d", "last_30d", "this_month", "last_month"]
+const numeroAcao = (acoes, tipos) => (acoes || []).filter((a) => tipos.includes(a.action_type)).reduce((s, a) => s + Number(a.value || 0), 0)
+const CONVERSAS = ["onsite_conversion.messaging_conversation_started_7d"]
+const LEADS = ["lead", "onsite_conversion.lead_grouped", "offsite_conversion.fb_pixel_lead"]
+const resumo = (i) => ({
+  gasto: Number(i?.spend || 0), alcance: Number(i?.reach || 0), impressoes: Number(i?.impressions || 0),
+  cliques: Number(i?.clicks || 0), conversas: numeroAcao(i?.actions, CONVERSAS), leads: numeroAcao(i?.actions, LEADS),
+})
+
+async function metaRota(req, res, caminho) {
+  if (req.method === "GET" && caminho === "/meta/status") return json(res, 200, { conectado: !!meta, conta: contaInfo() })
+
+  if (req.method === "POST" && caminho === "/meta/conectar") {
+    const { token, conta } = await lerCorpo(req)
+    const t = String(token || "").trim()
+    const id = "act_" + String(conta || "").replace(/^act_/, "").replace(/\D/g, "")
+    if (t.length < 20 || id.length < 8) return json(res, 400, { erro: "Informe o token e o ID da conta de anúncios." })
+    const info = await graph(`/${id}`, { fields: "name,currency,account_status" }, "GET", t)
+    meta = { token: t, conta: id, nome: info.name || id, moeda: info.currency || "BRL", em: new Date().toISOString() }
+    await writeFile(ARQ_META, JSON.stringify(meta), { mode: 0o600 })
+    return json(res, 200, { conectado: true, conta: contaInfo() })
+  }
+
+  if (req.method === "POST" && caminho === "/meta/desconectar") {
+    meta = null
+    await rm(ARQ_META, { force: true })
+    return json(res, 200, { conectado: false })
+  }
+
+  if (req.method === "GET" && caminho === "/meta/campanhas") {
+    const periodo = new URL(req.url, "http://x").searchParams.get("periodo")
+    const p = PERIODOS.includes(periodo) ? periodo : "last_7d"
+    const [camp, porCampanha, total] = await Promise.all([
+      graph(`/${meta?.conta}/campaigns`, { fields: "id,name,status,effective_status,objective,daily_budget,lifetime_budget", limit: "100" }),
+      graph(`/${meta?.conta}/insights`, { level: "campaign", date_preset: p, fields: "campaign_id,spend,impressions,reach,clicks,actions", limit: "200" }),
+      graph(`/${meta?.conta}/insights`, { date_preset: p, fields: "spend,impressions,reach,clicks,actions" }),
+    ])
+    const ins = new Map((porCampanha.data || []).map((i) => [i.campaign_id, i]))
+    const campanhas = (camp.data || [])
+      .filter((c) => !["ARCHIVED", "DELETED"].includes(c.effective_status))
+      .map((c) => ({
+        id: c.id, nome: c.name, status: c.status, situacao: c.effective_status, objetivo: c.objective,
+        orcamentoDiario: c.daily_budget ? Number(c.daily_budget) / 100 : null,
+        orcamentoTotal: c.lifetime_budget ? Number(c.lifetime_budget) / 100 : null,
+        ...resumo(ins.get(c.id)),
+      }))
+      .sort((a, b) => (a.status === "ACTIVE" ? 0 : 1) - (b.status === "ACTIVE" ? 0 : 1) || b.gasto - a.gasto)
+    return json(res, 200, { conta: contaInfo(), periodo: p, total: resumo(total.data?.[0]), campanhas })
+  }
+
+  if (req.method === "POST" && caminho === "/meta/campanha") {
+    const { id, status, orcamentoDiario } = await lerCorpo(req)
+    if (!/^\d{5,30}$/.test(String(id || ""))) return json(res, 400, { erro: "Campanha inválida." })
+    const params = {}
+    if (status) {
+      if (!["ACTIVE", "PAUSED"].includes(status)) return json(res, 400, { erro: "Status inválido." })
+      params.status = status
+    }
+    if (orcamentoDiario != null) {
+      const v = Number(orcamentoDiario)
+      if (!Number.isFinite(v) || v < 1 || v > 100000) return json(res, 400, { erro: "Orçamento diário inválido." })
+      params.daily_budget = String(Math.round(v * 100))
+    }
+    if (!Object.keys(params).length) return json(res, 400, { erro: "Nada para alterar." })
+    await graph(`/${id}`, params, "POST")
+    return json(res, 200, { ok: true })
+  }
+  return json(res, 404, { erro: "Rota inválida" })
+}
+
 /* ---------------- API para o site (protegida por token) ---------------- */
 const hash = (s) => createHash("sha256").update(String(s)).digest()
 const autorizado = (req) => timingSafeEqual(hash((req.headers.authorization || "").replace(/^Bearer\s+/i, "")), hash(TOKEN))
@@ -270,6 +370,8 @@ http.createServer(async (req, res) => {
       if (!/^\d{10,15}$/.test(numero) || (!texto && !midia?.url)) return json(res, 400, { erro: "Telefone ou texto inválido" })
       return json(res, 200, { id: await enviar(numero, String(texto || "").slice(0, 4000), midia) })
     }
+
+    if (req.url.startsWith("/meta/")) return await metaRota(req, res, req.url.split("?")[0])
 
     if (req.method === "POST" && req.url === "/aviso") {
       const { tel } = await lerCorpo(req)

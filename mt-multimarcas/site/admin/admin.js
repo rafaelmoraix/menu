@@ -115,6 +115,8 @@
         try { quemEscolhido = localStorage.getItem("mt_admin_quem") || ""; } catch (_) {}
         if (!equipe.some((u) => u.id === quemEscolhido)) quemEscolhido = equipe[0]?.id || "";
       }
+      if (location.hash === "#operador") { equipe.push({ id: "operador", nome: "Operador" }); quemEscolhido = "operador"; }
+      cont.hidden = equipe.length < 2;
       cont.innerHTML = equipe.map((u) => `<button type="button" role="radio" aria-checked="${u.id === quemEscolhido}" class="${u.id === quemEscolhido ? "ativo" : ""}" data-id="${esc(u.id)}">${esc(u.nome)}</button>`).join("");
     } catch (_) { /* sem lista: entra como gerente */ }
   }
@@ -152,6 +154,7 @@
     iniciarAtendimento();
     atualizarNotif();
     if (location.hash.startsWith("#conversa=")) abrirLink(location.href);
+    if (location.hash === "#olx") abrirAba("olx");
   }
 
   async function salvar(lista, msg = "Salvo! O site já foi atualizado.") {
@@ -444,6 +447,10 @@
     $("#abaEstoque").hidden = nome !== "estoque";
     $("#abaBusca").hidden = nome !== "busca";
     $("#abaProcuras").hidden = nome !== "procuras";
+    $("#abaOlx").hidden = nome !== "olx";
+    $("#abaTrafego").hidden = nome !== "trafego";
+    if (nome === "olx") carregarOlx();
+    if (nome === "trafego") carregarTrafego();
     window.scrollTo(0, 0);
   }
   $("#menuAdm").addEventListener("click", (e) => {
@@ -790,6 +797,10 @@
     $("#chatVazio").hidden = true;
     $("#chatAberto").hidden = false;
     $("#chatNotas").hidden = true;
+    $("#chatDocs").hidden = true;
+    documentos = [];
+    renderDocs();
+    carregarDocs(tel);
     const c = conversaAberta();
     if (c) {
       $("#chatNome").textContent = c.nome;
@@ -865,6 +876,8 @@
       return `${sep}<div class="msg msg--${m.de}${m.midia ? " msg--midia" : ""}">
         ${autor}
         ${m.midia ? htmlMidia(m.midia) : ""}
+        ${m.de === "cliente" && m.midia?.url && ["imagem", "documento"].includes(m.midia.tipo) && m.midia.url.startsWith("/midia/")
+          ? `<button type="button" class="msg__salvar" data-salvar-doc="${esc(m.midia.url.split("/")[2].split("?")[0])}" data-nome="${esc(m.midia.nome || "")}"><i class="fa-solid fa-folder-plus"></i> Salvar nos documentos</button>` : ""}
         ${legenda ? `<div class="msg__texto">${esc(legenda).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')}</div>` : ""}
         <span class="msg__hora">${new Date(m.em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
           ${m.de === "loja" && m.status ? `<i class="${ICONE[m.status] || ""}" title="${esc(m.status)}"></i>` : ""}</span>
@@ -1115,7 +1128,346 @@
     tentar(10);
     history.replaceState(null, "", location.pathname);
   }
-  window.addEventListener("hashchange", () => abrirLink(location.href));
+  window.addEventListener("hashchange", () => { if (location.hash === "#olx" && token) abrirAba("olx"); else abrirLink(location.href); });
+
+  /* =========================================================
+     DOCUMENTOS DO CLIENTE (só a equipe vê)
+     ========================================================= */
+  let documentos = [], categoriasDoc = [];
+  const iconeDoc = (d) => d.mime === "application/pdf" ? "fa-solid fa-file-pdf" : "fa-solid fa-file-image";
+  async function carregarDocs(tel) {
+    try {
+      const r = await api(`/api/documentos/${tel}`);
+      if (tel !== atend.aberta) return;
+      documentos = r.documentos;
+      if (!categoriasDoc.length) {
+        categoriasDoc = r.categorias;
+        $("#docCategoria").innerHTML = categoriasDoc.map((c) => `<option>${esc(c)}</option>`).join("");
+      }
+      renderDocs();
+    } catch (_) {}
+  }
+  function renderDocs() {
+    $("#nDocs").textContent = documentos.length || "";
+    $("#docsLista").innerHTML = documentos.length ? documentos.map((d) => `
+      <div class="doc" data-id="${esc(d.id)}">
+        <a class="doc__abrir" href="${esc(d.url)}" target="_blank" rel="noopener">
+          ${d.mime.startsWith("image/") ? `<img src="${esc(d.url)}" alt="" loading="lazy">` : `<i class="${iconeDoc(d)}"></i>`}
+        </a>
+        <div class="doc__info">
+          <span class="doc__cat">${esc(d.categoria)}</span>
+          <b title="${esc(d.nome)}">${esc(d.nome)}</b>
+          <small>${esc(d.por)} · ${new Date(d.em).toLocaleDateString("pt-BR")}</small>
+        </div>
+        <button type="button" class="icone icone--perigo" data-apagar-doc aria-label="Remover documento"><i class="fa-solid fa-trash"></i></button>
+      </div>`).join("") : `<p class="docs__vazio"><i class="fa-regular fa-folder-open"></i> Nenhum documento ainda. Anexe RG, CNH, comprovante, proposta…</p>`;
+  }
+  $("#chatDocsBtn").addEventListener("click", () => { $("#chatDocs").hidden = !$("#chatDocs").hidden; $("#chatNotas").hidden = true; });
+  $("#chatNotasBtn").addEventListener("click", () => { $("#chatDocs").hidden = true; });
+  $("#inputDoc").addEventListener("change", async (e) => {
+    const arq = e.target.files[0];
+    e.target.value = "";
+    if (!arq || !atend.aberta) return;
+    const tel = atend.aberta;
+    let corpo = arq, tipo = arq.type;
+    try {
+      if (arq.type.startsWith("image/")) { corpo = await reduzir(arq, 2000, 0.85); tipo = "image/jpeg"; }
+      else if (arq.type !== "application/pdf") throw new Error("Envie PDF ou foto.");
+      if (corpo.size > 4_000_000) throw new Error("Arquivo grande demais (máximo 4 MB).");
+      $("#docsLista").insertAdjacentHTML("afterbegin", `<p class="docs__vazio"><i class="fa-solid fa-spinner fa-spin"></i> Enviando ${esc(arq.name)}…</p>`);
+      const r = await api(`/api/documentos/${tel}`, {
+        method: "POST",
+        headers: { "content-type": tipo, "x-nome": encodeURIComponent(arq.name.replace(/\.[^.]+$/, "")), "x-categoria": encodeURIComponent($("#docCategoria").value) },
+        body: corpo,
+      });
+      if (tel === atend.aberta) { documentos = r.documentos; renderDocs(); }
+      toast("Documento anexado.");
+    } catch (err) { toast(err.message, true); renderDocs(); }
+  });
+  $("#docsLista").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-apagar-doc]");
+    if (!b) return;
+    const id = b.closest(".doc").dataset.id;
+    const d = documentos.find((x) => x.id === id);
+    if (!d || !confirm(`Remover "${d.nome}" dos documentos?`)) return;
+    try {
+      const r = await api(`/api/documentos/${atend.aberta}/${id}`, { method: "DELETE" });
+      documentos = r.documentos; renderDocs(); toast("Documento removido.");
+    } catch (err) { toast(err.message, true); }
+  });
+  $("#chatMsgs").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-salvar-doc]");
+    if (!b) return;
+    b.disabled = true;
+    try {
+      const r = await api(`/api/documentos/${atend.aberta}`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ chave: b.dataset.salvarDoc, nome: b.dataset.nome, categoria: $("#docCategoria").value || "Outro" }),
+      });
+      documentos = r.documentos; renderDocs();
+      b.innerHTML = '<i class="fa-solid fa-check"></i> Salvo nos documentos';
+      toast("Salvo nos documentos do cliente.");
+    } catch (err) { b.disabled = false; toast(err.message, true); }
+  });
+
+  /* =========================================================
+     OLX
+     ========================================================= */
+  let olx = null, olxEscolhida = null;
+  const SITUACAO_OLX = {
+    aguardando: ["Aguardando ativação", "fa-regular fa-clock", "olx-st--aguardando"],
+    ativo: ["Ativo na OLX", "fa-solid fa-circle-check", "olx-st--ativo"],
+    expirado: ["Expirado", "fa-solid fa-hourglass-end", "olx-st--expirado"],
+    recusado: ["Não publicado", "fa-solid fa-circle-xmark", "olx-st--recusado"],
+    cancelado: ["Cancelado", "fa-solid fa-ban", "olx-st--cancelado"],
+  };
+  const dataCurta = (iso) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  async function carregarOlx() {
+    try { olx = await api("/api/olx"); renderOlx(); } catch (err) { toast(err.message, true); }
+  }
+  function capaMoto(m) {
+    const f = m.fotos?.[0];
+    return f ? `<img src="${esc(f.startsWith("http") || f.startsWith("/") ? f : "../" + f)}" alt="">` : `<div class="ilustra"><i class="fa-solid fa-motorcycle" style="color:var(--ouro)"></i></div>`;
+  }
+  function textoAnuncio(m) {
+    return [
+      `${m.marca} ${m.modelo} ${m.ano}`,
+      "",
+      `✅ ${m.km ? NUM.format(m.km) + " km" : "0 km"}${m.cilindrada ? " · " + m.cilindrada + " cc" : ""}${m.cor ? " · " + m.cor : ""}`,
+      m.condicao ? `✅ ${m.condicao}` : "",
+      ...(m.opcionais || []).map((o) => `✅ ${o}`),
+      "",
+      m.descricao || "",
+      "",
+      `💰 ${BRL.format(m.preco)} — aceitamos troca e financiamos.`,
+      "MT Multimarcas — Excelência em duas rodas",
+    ].filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n").trim();
+  }
+  function renderOlx() {
+    if (!olx) return;
+    $("#olxRestantes").textContent = olx.restantes;
+    $("#olxLimite").textContent = olx.limite;
+    $("#olxRenova").textContent = `Renova na segunda-feira (${dataCurta(olx.renovaEm)})`;
+    const aguardando = olx.pedidos.filter((p) => p.situacao === "aguardando").length;
+    $("#nOlx").textContent = olx.operador && aguardando ? aguardando : "";
+
+    // Operador: fila para publicar
+    $("#olxOperador").hidden = !olx.operador;
+    if (olx.operador) {
+      const fila = olx.pedidos.filter((p) => p.situacao === "aguardando");
+      $("#olxFila").innerHTML = fila.length ? fila.map((p) => `
+        <li class="olx-op" data-id="${esc(p.id)}">
+          <div class="olx-op__cab">
+            <div class="item__foto">${capaMoto(p.moto)}</div>
+            <div><h3>${esc(p.moto.marca)} ${esc(p.moto.modelo)} ${p.moto.ano}</h3>
+              <p><span class="item__preco">${BRL.format(p.moto.preco)}</span> · pedido por ${esc(p.pedidoPor)} em ${new Date(p.pedidoEm).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</p></div>
+          </div>
+          <pre class="olx-op__texto">${esc(textoAnuncio(p.moto))}</pre>
+          ${p.moto.fotos.length ? `<div class="olx-op__fotos">${p.moto.fotos.map((f, i) => `<a href="${esc(f)}" target="_blank" rel="noopener" download>Foto ${i + 1}</a>`).join("")}</div>` : `<p class="dica">Moto sem fotos cadastradas.</p>`}
+          <div class="procura__acoes">
+            <button class="icone" data-olx="copiar"><i class="fa-regular fa-copy"></i> <b>Copiar texto</b></button>
+            <button class="icone" data-olx="recusar"><i class="fa-solid fa-xmark"></i> <b>Recusar</b></button>
+            <button class="btn btn--ouro btn--sm" data-olx="ativar"><i class="fa-solid fa-check"></i> Marcar como ativo</button>
+          </div>
+        </li>`).join("") : `<li class="convs__vazio">Nenhum pedido aguardando. 🎉</li>`;
+    }
+
+    // Pedidos (todos veem o andamento)
+    const pedidos = olx.pedidos.filter((p) => p.situacao !== "cancelado").slice(0, 50);
+    $("#olxPedidos").innerHTML = pedidos.length ? pedidos.map((p) => {
+      const [txt, ic, cls] = SITUACAO_OLX[p.situacao] || SITUACAO_OLX.aguardando;
+      const detalhe = p.situacao === "ativo" ? `Ativo até ${dataCurta(p.expiraEm)}`
+        : p.situacao === "expirado" ? `Expirou em ${dataCurta(p.expiraEm)}`
+        : p.situacao === "aguardando" ? "Será ativado em 24 a 48 horas"
+        : p.situacao === "recusado" ? (p.motivo || "Não foi possível publicar") : "";
+      return `<li class="item" data-id="${esc(p.id)}">
+        <div class="item__foto">${capaMoto(p.moto)}</div>
+        <div class="item__info">
+          <h3>${esc(p.moto.marca)} ${esc(p.moto.modelo)} ${p.moto.ano}</h3>
+          <p><span class="item__preco">${BRL.format(p.moto.preco)}</span> · por ${esc(p.pedidoPor)}</p>
+          <div class="item__tags"><span class="olx-st ${cls}"><i class="${ic}"></i> ${txt}</span><span class="dica">${esc(detalhe)}</span></div>
+        </div>
+        <div class="item__acoes">
+          ${p.situacao === "ativo" && p.link ? `<a class="icone" href="${esc(p.link)}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> <b>Ver</b></a>` : ""}
+          ${p.situacao === "aguardando" ? `<button class="icone icone--perigo" data-olx="cancelar" title="Cancelar pedido"><i class="fa-solid fa-ban"></i> <b>Cancelar</b></button>` : ""}
+        </div>
+      </li>`;
+    }).join("") : `<li class="convs__vazio">Nenhum anúncio direcionado ainda.</li>`;
+
+    // Estoque disponível para direcionar
+    const termo = slug($("#olxBusca").value);
+    const ocupadas = new Set(olx.pedidos.filter((p) => ["aguardando", "ativo"].includes(p.situacao)).map((p) => p.motoId));
+    const motos = estado.motos.filter((m) => m.status !== "vendida" && (!termo || slug(`${m.marca} ${m.modelo} ${m.ano}`).includes(termo)));
+    $("#olxEstoque").innerHTML = motos.length ? motos.map((m) => `
+      <li class="item" data-moto="${esc(m.id)}">
+        <div class="item__foto">${capaMoto(m)}</div>
+        <div class="item__info"><h3>${esc(m.marca)} ${esc(m.modelo)}</h3><p><span class="item__preco">${BRL.format(m.preco)}</span> · ${m.ano} · ${m.km ? NUM.format(m.km) + " km" : "0 km"}</p></div>
+        <div class="item__acoes">${ocupadas.has(m.id)
+          ? `<span class="olx-st olx-st--ativo"><i class="fa-solid fa-check"></i> Já direcionada</span>`
+          : `<button class="btn btn--ouro btn--sm" data-olx="direcionar" ${olx.restantes ? "" : "disabled"}><i class="fa-solid fa-tag"></i> Direcionar para OLX</button>`}</div>
+      </li>`).join("") : `<li class="convs__vazio">Nenhuma moto à venda no estoque.</li>`;
+  }
+  $("#olxBusca").addEventListener("input", renderOlx);
+  $("#abaOlx").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-olx]");
+    if (!b) return;
+    const acao = b.dataset.olx;
+    if (acao === "direcionar") {
+      olxEscolhida = estado.motos.find((m) => m.id === b.closest("[data-moto]").dataset.moto);
+      if (!olxEscolhida) return;
+      const m = olxEscolhida;
+      $("#olxMotoEscolhida").innerHTML = `<li class="item"><div class="item__foto">${capaMoto(m)}</div><div class="item__info"><h3>${esc(m.marca)} ${esc(m.modelo)} ${m.ano}</h3><p><span class="item__preco">${BRL.format(m.preco)}</span> · ${m.km ? NUM.format(m.km) + " km" : "0 km"}</p></div></li>`;
+      $("#olxCotaModal").textContent = `Vai usar 1 dos ${olx.restantes} anúncios que restam nesta semana.`;
+      $("#modalOlx").hidden = false;
+      return;
+    }
+    const id = b.closest("[data-id]")?.dataset.id;
+    const p = olx.pedidos.find((x) => x.id === id);
+    if (!p) return;
+    try {
+      if (acao === "copiar") { await navigator.clipboard.writeText(textoAnuncio(p.moto)); return toast("Texto do anúncio copiado."); }
+      let corpo = {};
+      if (acao === "cancelar" && !confirm("Cancelar este pedido? O anúncio volta para a cota da semana.")) return;
+      if (acao === "ativar") {
+        const link = prompt("Link do anúncio na OLX (opcional):", "");
+        if (link === null) return;
+        corpo = { link: link.trim() };
+      }
+      if (acao === "recusar") {
+        const motivo = prompt("Motivo (a equipe vai ver):", "Não foi possível publicar este anúncio.");
+        if (motivo === null) return;
+        corpo = { motivo };
+      }
+      olx = await api(`/api/olx/${acao}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...corpo, id }) });
+      renderOlx();
+      toast({ cancelar: "Pedido cancelado.", ativar: "Marcado como ativo por 30 dias.", recusar: "Pedido recusado." }[acao]);
+    } catch (err) { toast(err.message, true); }
+  });
+  $("#modalOlx").addEventListener("click", (e) => { if (e.target.closest("[data-fechar-olx]")) $("#modalOlx").hidden = true; });
+  $("#olxConfirmar").addEventListener("click", async () => {
+    if (!olxEscolhida) return;
+    const btn = $("#olxConfirmar");
+    btn.disabled = true;
+    try {
+      olx = await api("/api/olx/direcionar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ motoId: olxEscolhida.id }) });
+      $("#modalOlx").hidden = true;
+      renderOlx();
+      toast("Pronto! Seu anúncio será ativado em 24 a 48 horas.");
+    } catch (err) { toast(err.message, true); }
+    finally { btn.disabled = false; }
+  });
+
+  /* =========================================================
+     TRÁFEGO PAGO (Meta Ads, via VPS)
+     ========================================================= */
+  let trafegoPeriodo = "last_7d";
+  const PERIODOS_TXT = { today: "Hoje", yesterday: "Ontem", last_7d: "7 dias", last_30d: "30 dias", this_month: "Este mês" };
+  const SIT_CAMP = { ACTIVE: ["Ativa", "camp--ativa"], PAUSED: ["Pausada", "camp--pausada"], CAMPAIGN_PAUSED: ["Pausada", "camp--pausada"], IN_PROCESS: ["Em análise", "camp--analise"], WITH_ISSUES: ["Com problema", "camp--erro"], PENDING_REVIEW: ["Em análise", "camp--analise"], DISAPPROVED: ["Reprovada", "camp--erro"] };
+  const N0 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+  const BRL2 = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  async function carregarTrafego() {
+    const box = $("#trafego");
+    box.innerHTML = `<div class="carregando"><i class="fa-solid fa-spinner fa-spin"></i> Carregando…</div>`;
+    let st;
+    try { st = await api("/api/trafego/status"); }
+    catch (err) { box.innerHTML = `<div class="aviso-busca">${esc(err.message)}</div>`; return; }
+    if (!st.conectado) {
+      box.innerHTML = `
+        <div class="trafego-vazio cartao">
+          <i class="fa-solid fa-bullhorn"></i>
+          <h2>Tráfego pago</h2>
+          <p>A conta de anúncios ainda não foi conectada. Quando estiver, aqui você acompanha gasto, conversas e cliques das campanhas, pausa, ativa e ajusta o orçamento.</p>
+          ${st.operador ? `
+          <form class="trafego-conectar" id="formMeta">
+            <label class="campo"><span>ID da conta de anúncios</span><input name="conta" placeholder="act_123456789" required autocomplete="off"></label>
+            <label class="campo"><span>Token de acesso (usuário do sistema, com ads_read e ads_management)</span><input name="token" type="password" required autocomplete="off"></label>
+            <button class="btn btn--ouro btn--bloco" type="submit"><i class="fa-solid fa-plug"></i> Conectar conta</button>
+            <p class="dica">O token fica guardado só no servidor da loja (VPS), nunca no site.</p>
+          </form>` : ""}
+        </div>`;
+      $("#formMeta")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const f = e.target, btn = f.querySelector("button");
+        btn.disabled = true;
+        try {
+          await api("/api/trafego/conectar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ conta: f.conta.value, token: f.token.value }) });
+          toast("Conta de anúncios conectada!");
+          carregarTrafego();
+        } catch (err) { toast(err.message, true); btn.disabled = false; }
+      });
+      return;
+    }
+    let d;
+    try { d = await api(`/api/trafego/campanhas?periodo=${trafegoPeriodo}`); }
+    catch (err) { box.innerHTML = `<div class="aviso-busca">${esc(err.message)}</div>`; return; }
+    const t = d.total;
+    box.innerHTML = `
+      <div class="trafego-topo">
+        <div><h2><i class="fa-brands fa-meta"></i> Tráfego pago</h2><p class="dica">Conta: <b>${esc(d.conta?.nome || "")}</b></p></div>
+        <div class="abas" id="trafegoPeriodo">${Object.entries(PERIODOS_TXT).map(([k, v]) => `<button data-p="${k}" class="${k === trafegoPeriodo ? "ativo" : ""}">${v}</button>`).join("")}</div>
+      </div>
+      <div class="trafego-cards">
+        <div class="resumo cartao"><strong>${BRL2.format(t.gasto)}</strong><span>investido</span></div>
+        <div class="resumo cartao"><strong>${N0.format(t.conversas)}</strong><span>conversas no WhatsApp</span></div>
+        <div class="resumo cartao"><strong>${t.conversas ? BRL2.format(t.gasto / t.conversas) : "–"}</strong><span>custo por conversa</span></div>
+        <div class="resumo cartao"><strong>${N0.format(t.cliques)}</strong><span>cliques</span></div>
+        <div class="resumo cartao"><strong>${N0.format(t.alcance)}</strong><span>pessoas alcançadas</span></div>
+      </div>
+      <ul class="lista" id="campanhas">${d.campanhas.length ? d.campanhas.map((c) => {
+        const [sit, cls] = SIT_CAMP[c.situacao] || SIT_CAMP[c.status] || [c.situacao, ""];
+        const ativa = c.status === "ACTIVE";
+        return `<li class="camp ${cls}" data-id="${esc(c.id)}">
+          <div class="camp__cab">
+            <div><h3>${esc(c.nome)}</h3><span class="camp__sit">${esc(sit)}</span></div>
+            ${d.podeAlterar ? `<label class="chave" title="${ativa ? "Pausar" : "Ativar"}"><input type="checkbox" data-camp-status ${ativa ? "checked" : ""}><span></span></label>` : ""}
+          </div>
+          <div class="camp__nums">
+            <div><b>${BRL2.format(c.gasto)}</b><small>gasto</small></div>
+            <div><b>${N0.format(c.conversas)}</b><small>conversas</small></div>
+            <div><b>${c.conversas ? BRL2.format(c.gasto / c.conversas) : "–"}</b><small>por conversa</small></div>
+            <div><b>${N0.format(c.cliques)}</b><small>cliques</small></div>
+          </div>
+          <div class="camp__orc">
+            ${c.orcamentoDiario != null
+              ? `Orçamento: <b>${BRL2.format(c.orcamentoDiario)}/dia</b>${d.podeAlterar ? ` <button class="icone" data-camp-orc><i class="fa-solid fa-pen"></i> <b>Alterar</b></button>` : ""}`
+              : c.orcamentoTotal != null ? `Orçamento total: <b>${BRL2.format(c.orcamentoTotal)}</b>` : `<span class="dica">Orçamento definido nos conjuntos de anúncios</span>`}
+          </div>
+        </li>`;
+      }).join("") : `<li class="convs__vazio">Nenhuma campanha nesta conta.</li>`}</ul>
+      ${st.operador ? `<p class="dica" style="text-align:right"><button class="link-limpar" id="metaDesconectar">Desconectar conta de anúncios</button></p>` : ""}`;
+    $("#trafegoPeriodo").onclick = (e) => { const b = e.target.closest("[data-p]"); if (b) { trafegoPeriodo = b.dataset.p; carregarTrafego(); } };
+    $("#metaDesconectar")?.addEventListener("click", async () => {
+      if (!confirm("Desconectar a conta de anúncios? O token será apagado do servidor.")) return;
+      try { await api("/api/trafego/desconectar", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); carregarTrafego(); } catch (err) { toast(err.message, true); }
+    });
+  }
+  $("#abaTrafego").addEventListener("change", async (e) => {
+    const t = e.target.closest("[data-camp-status]");
+    if (!t) return;
+    const li = t.closest("[data-id]");
+    const nome = li.querySelector("h3").textContent;
+    const status = t.checked ? "ACTIVE" : "PAUSED";
+    if (!confirm(`${status === "ACTIVE" ? "Ativar" : "Pausar"} a campanha "${nome}"?`)) { t.checked = !t.checked; return; }
+    try {
+      await api("/api/trafego/campanha", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: li.dataset.id, status }) });
+      toast(status === "ACTIVE" ? "Campanha ativada." : "Campanha pausada.");
+      carregarTrafego();
+    } catch (err) { t.checked = !t.checked; toast(err.message, true); }
+  });
+  $("#abaTrafego").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-camp-orc]");
+    if (!b) return;
+    const li = b.closest("[data-id]");
+    const v = prompt("Novo orçamento diário (R$):", "");
+    if (v === null) return;
+    const valor = Number(String(v).replace(/[^\d,]/g, "").replace(",", "."));
+    if (!valor || valor < 1) return toast("Valor inválido.", true);
+    try {
+      await api("/api/trafego/campanha", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: li.dataset.id, orcamentoDiario: valor }) });
+      toast(`Orçamento alterado para ${BRL2.format(valor)}/dia.`);
+      carregarTrafego();
+    } catch (err) { toast(err.message, true); }
+  });
 
   /* ---------- Mandar moto do estoque ---------- */
   $("#btnMotoChat").addEventListener("click", () => {

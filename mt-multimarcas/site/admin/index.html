@@ -63,6 +63,8 @@
       <button data-aba="estoque" role="tab"><i class="fa-solid fa-motorcycle"></i> Estoque</button>
       <button data-aba="busca" role="tab"><i class="fa-solid fa-magnifying-glass"></i> Buscar moto</button>
       <button data-aba="procuras" role="tab"><i class="fa-solid fa-clipboard-list"></i> Procuras <b id="nProcuras"></b></button>
+      <button data-aba="olx" role="tab"><i class="fa-solid fa-tag"></i> OLX <b id="nOlx"></b></button>
+      <button data-aba="trafego" role="tab"><i class="fa-solid fa-bullhorn"></i> Tráfego pago</button>
     </nav>
 
     <!-- ============ ATENDIMENTO (CRM WhatsApp) ============ -->
@@ -124,11 +126,24 @@
               <div class="avatar" id="chatAvatar"></div>
               <div class="chat__quem"><h3 id="chatNome"></h3><span id="chatTel"></span></div>
               <a class="icone icone--whats" id="chatAbrirWhats" href="#" target="_blank" rel="noopener" title="Abrir no WhatsApp" aria-label="Abrir no WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
+              <button type="button" class="icone icone--docs" id="chatDocsBtn" title="Documentos do cliente" aria-label="Documentos do cliente"><i class="fa-solid fa-folder-open"></i><b id="nDocs"></b></button>
               <button type="button" class="icone" id="chatNotasBtn" title="Notas do cliente" aria-label="Notas do cliente"><i class="fa-solid fa-note-sticky"></i></button>
             </header>
             <div class="chat__dono" id="chatDono"></div>
             <div class="chat__origem" id="chatOrigem" hidden></div>
             <div class="chat__barra" id="chatBarra"></div>
+            <div class="chat__docs" id="chatDocs" hidden>
+              <div class="docs__cab">
+                <b><i class="fa-solid fa-folder-open"></i> Documentos do cliente</b>
+                <span class="dica">Só a equipe vê. O cliente não recebe nada.</span>
+              </div>
+              <div class="docs__grade" id="docsLista"></div>
+              <form class="docs__novo" id="formDoc">
+                <select id="docCategoria" class="sel-mini" aria-label="Tipo do documento"></select>
+                <label class="btn btn--ouro btn--sm docs__btn"><i class="fa-solid fa-paperclip"></i> Anexar PDF ou foto
+                  <input type="file" id="inputDoc" accept="application/pdf,image/*" hidden></label>
+              </form>
+            </div>
             <div class="chat__notas" id="chatNotas" hidden>
               <label class="campo"><span>Notas sobre o cliente (só a equipe vê)</span>
                 <textarea id="notas" rows="3" placeholder="Ex.: quer XRE 300, entrada de R$ 8 mil, prefere branca"></textarea></label>
@@ -244,6 +259,45 @@
         <h3>Nenhuma procura salva</h3>
         <p>Na aba <b>Buscar moto</b>, faça a busca e salve para o cliente.</p>
       </div>
+    </main>
+
+    <!-- ============ OLX ============ -->
+    <main class="container adm" id="abaOlx" hidden>
+      <div class="olx-topo cartao">
+        <div class="olx-topo__txt">
+          <h2><span class="olx-logo">OLX</span> Anúncios na OLX</h2>
+          <p class="dica">Escolha motos do estoque para anunciar na OLX. O anúncio é ativado em <b>24 a 48 horas</b> e fica no ar por <b>30 dias</b>.</p>
+        </div>
+        <div class="olx-cota">
+          <strong id="olxRestantes">–</strong>
+          <span>de <b id="olxLimite">5</b> anúncios disponíveis nesta semana</span>
+          <small id="olxRenova"></small>
+        </div>
+      </div>
+
+      <section class="bloco-res" id="olxOperador" hidden>
+        <h3><i class="fa-solid fa-user-gear"></i> Para publicar (Operador)</h3>
+        <ul class="lista" id="olxFila"></ul>
+      </section>
+
+      <section class="bloco-res">
+        <h3><i class="fa-solid fa-list-check"></i> Anúncios direcionados</h3>
+        <ul class="lista" id="olxPedidos"></ul>
+      </section>
+
+      <section class="bloco-res">
+        <h3><i class="fa-solid fa-motorcycle"></i> Direcionar moto do estoque</h3>
+        <div class="filtros__busca">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="search" id="olxBusca" placeholder="Buscar moto..." aria-label="Buscar moto do estoque">
+        </div>
+        <ul class="lista" id="olxEstoque"></ul>
+      </section>
+    </main>
+
+    <!-- ============ TRÁFEGO PAGO ============ -->
+    <main class="container adm" id="abaTrafego" hidden>
+      <div id="trafego"></div>
     </main>
   </div>
 
@@ -363,6 +417,25 @@
           <div class="parear__codigo" id="codigoParear" hidden></div>
           <p class="dica">No celular: <b>Dispositivos conectados → Conectar dispositivo → Conectar com número de telefone</b> e digite o código.</p>
         </details>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalOlx" hidden>
+    <div class="modal__fundo" data-fechar-olx></div>
+    <div class="modal__caixa mini" role="dialog" aria-modal="true" aria-labelledby="tituloOlx">
+      <div class="form-moto__cab">
+        <h2 id="tituloOlx">Direcionar para a OLX</h2>
+        <button type="button" class="modal__fechar" data-fechar-olx aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="form-moto__corpo">
+        <ul class="lista" id="olxMotoEscolhida"></ul>
+        <div class="olx-aviso"><i class="fa-regular fa-clock"></i><div><b>Seu anúncio será ativado em 24 a 48 horas.</b><span>Depois de ativado, ele fica no ar por 30 dias.</span></div></div>
+        <p class="dica" id="olxCotaModal"></p>
+      </div>
+      <div class="form-moto__rodape">
+        <button type="button" class="btn btn--contorno" data-fechar-olx>Cancelar</button>
+        <button type="button" class="btn btn--ouro" id="olxConfirmar"><i class="fa-solid fa-paper-plane"></i> Direcionar</button>
       </div>
     </div>
   </div>
