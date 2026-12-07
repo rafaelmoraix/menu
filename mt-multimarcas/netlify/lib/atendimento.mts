@@ -184,7 +184,7 @@ export async function registrarSaidaCelular(tel: string, texto: string, em: stri
 
 /** Envia texto pelo WhatsApp oficial (Cloud API da Meta). */
 export async function enviarWhatsApp(tel: string, texto: string, midia?: MidiaEnvio): Promise<string> {
-  const site = (Netlify.env.get("URL") || "https://mt-multimarcas-catalogo.netlify.app").replace(/\/$/, "")
+  const site = (Netlify.env.get("URL") || "https://mtmultimarcas.com.br").replace(/\/$/, "")
   const corpo = midia
     ? { messaging_product: "whatsapp", to: tel, type: "image", image: { link: site + midia.url, ...(texto ? { caption: texto } : {}) } }
     : { messaging_product: "whatsapp", to: tel, type: "text", text: { body: texto, preview_url: true } }

@@ -235,7 +235,10 @@ function ticketValido(ticket) {
 
 function abrirTempoReal(req, res) {
   const ticket = new URL(req.url, "http://x").searchParams.get("ticket")
-  const cors = { "access-control-allow-origin": SITE }
+  // Aceita o painel aberto no endereço do site com e sem "www."
+  const origem = req.headers.origin || ""
+  const permitidas = [SITE, SITE.replace("://", "://www."), SITE.replace("://www.", "://")]
+  const cors = { "access-control-allow-origin": permitidas.includes(origem) ? origem : SITE, vary: "Origin" }
   if (!ticketValido(ticket)) { res.writeHead(401, cors); return res.end() }
   res.writeHead(200, { ...cors, "content-type": "text/event-stream", "cache-control": "no-cache", connection: "keep-alive", "x-accel-buffering": "no" })
   res.write("retry: 3000\n: conectado\n\n")

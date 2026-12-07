@@ -31,7 +31,7 @@ export async function notificar(destinos: string[] | "todos", msg: { title: stri
   if (!pushAtivo()) return
   try {
     webpush.setVapidDetails(
-      Netlify.env.get("URL") || "https://mt-multimarcas-catalogo.netlify.app",
+      Netlify.env.get("URL") || "https://mtmultimarcas.com.br",
       Netlify.env.get("VAPID_PUBLIC")!,
       Netlify.env.get("VAPID_PRIVATE")!,
     )
