@@ -2,14 +2,14 @@
 # =========================================================
 # MT Multimarcas — instala o Conector de WhatsApp numa VPS Ubuntu
 # Uso (como root):
-#   curl -fsSL https://mtmultimarcas.com.br/instalar/instalar.sh | bash -s -- SEU_TOKEN
+#   curl -fsSL https://mtmultimarcasmotos.site/instalar/instalar.sh | bash -s -- SEU_TOKEN
 # Site em outro endereço: SITE_URL=https://endereco-do-site bash -s -- SEU_TOKEN
 # Opcional: um domínio próprio já apontado para a VPS como 2º argumento.
 # =========================================================
 set -euo pipefail
 
 TOKEN="${1:-}"
-SITE="${SITE_URL:-https://mtmultimarcas.com.br}"
+SITE="${SITE_URL:-https://mtmultimarcasmotos.site}"
 SITE="${SITE%/}"
 BASE="$SITE/instalar"
 DIR="/opt/mt-conector"

@@ -86,7 +86,7 @@ export default async (req: Request, context: Context) => {
       const m = motos.find((x) => x.id === corpo.motoId)
       if (!m) return erro("Moto não encontrada no estoque.")
       if (m.status === "vendida") return erro("Essa moto está marcada como vendida.")
-      const site = (Netlify.env.get("URL") || "https://mtmultimarcas.com.br").replace(/\/$/, "")
+      const site = (Netlify.env.get("URL") || "https://mtmultimarcasmotos.site").replace(/\/$/, "")
       const lista = await alterar((pedidos) => {
         const aberto = pedidos.find((p) => p.motoId === m.id && (situacao(p) === "aguardando" || situacao(p) === "ativo"))
         if (aberto) throw new Error(situacao(aberto) === "ativo" ? "Essa moto já está com anúncio ativo na OLX." : "Essa moto já foi direcionada e está aguardando ativação.")
