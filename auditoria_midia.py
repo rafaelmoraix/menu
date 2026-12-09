@@ -189,6 +189,25 @@ async def rolar_pagina(page, max_rolagens: int, dmin: float, dmax: float) -> int
     return feitas
 
 
+async def abrir_navegador(p, args):
+    """Abre o Chromium. Se não houver um instalado pelo Playwright (caso do
+    executável), usa o Edge ou o Chrome que já estão no computador."""
+    base = {"headless": not args.visivel}
+    if args.browser_path:
+        return await p.chromium.launch(executable_path=args.browser_path, **base)
+    tentativas = [{}, {"channel": "msedge"}, {"channel": "chrome"}]
+    ultimo_erro = None
+    for extra in tentativas:
+        try:
+            return await p.chromium.launch(**base, **extra)
+        except Exception as e:  # navegador ausente: tenta o próximo
+            ultimo_erro = e
+    raise RuntimeError(
+        "nenhum navegador encontrado. Instale o Google Chrome ou o Microsoft Edge, "
+        "ou indique um com --browser-path."
+    ) from ultimo_erro
+
+
 async def auditar(args) -> int:
     contato = f"; {args.contato}" if args.contato else ""
     user_agent = args.user_agent or USER_AGENT_PADRAO.format(contato=contato)
@@ -212,10 +231,7 @@ async def auditar(args) -> int:
             encontrados.setdefault(url, set()).add(origem)
 
     async with async_playwright() as p:
-        lancar = {"headless": not args.visivel}
-        if args.browser_path:
-            lancar["executable_path"] = args.browser_path
-        browser = await p.chromium.launch(**lancar)
+        browser = await abrir_navegador(p, args)
         context = await browser.new_context(
             user_agent=user_agent,
             viewport={"width": 1366, "height": 850},
