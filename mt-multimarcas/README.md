@@ -99,6 +99,14 @@ Logs na VPS: `journalctl -u mt-conector -f`. Se a API oficial for configurada de
   alcance), pausar/ativar e orçamento diário (gerente/Operador). O token e o ID da conta ficam **só na VPS**
   (`/opt/mt-conector/meta.json`, permissão 600); o Operador conecta pela própria aba.
 
+### Pedidos de serviço: vídeo Recife Ordinário e anúncio pago
+
+- `/api/servicos/video`: aba "Recife Ordinário". A equipe pede vídeo de uma moto (2 por mês para a loja,
+  renova no dia 1, horário de Brasília). O Operador agenda, marca publicado (link) ou recusa.
+- `/api/servicos/anuncio`: dentro da aba Tráfego pago, "Pedir anúncio pago" (valor por dia, dias, região).
+  O Operador marca "No ar", "Concluído" ou recusa. Sem limite de quantidade.
+- Cada pedido novo notifica o Operador no celular.
+
 ### Ligar o WhatsApp oficial (Meta Cloud API, modo coexistência)
 
 Variáveis na Netlify (depois, publicar de novo):

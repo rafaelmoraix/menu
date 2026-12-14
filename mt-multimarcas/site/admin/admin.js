@@ -153,8 +153,10 @@
     carregarProcuras();
     iniciarAtendimento();
     atualizarNotif();
+    // Operador: já mostra quantos pedidos estão esperando em cada aba
+    if (eu?.papel === "operador") { carregarOlx(); carregarServico("video"); carregarServico("anuncio"); }
     if (location.hash.startsWith("#conversa=")) abrirLink(location.href);
-    if (location.hash === "#olx") abrirAba("olx");
+    { const aba = { "#olx": "olx", "#videos": "videos", "#trafego": "trafego" }[location.hash]; if (aba) abrirAba(aba); }
   }
 
   async function salvar(lista, msg = "Salvo! O site já foi atualizado.") {
@@ -450,7 +452,9 @@
     $("#abaOlx").hidden = nome !== "olx";
     $("#abaTrafego").hidden = nome !== "trafego";
     if (nome === "olx") carregarOlx();
-    if (nome === "trafego") carregarTrafego();
+    $("#abaVideos").hidden = nome !== "videos";
+    if (nome === "trafego") { carregarTrafego(); carregarServico("anuncio"); }
+    if (nome === "videos") carregarServico("video");
     window.scrollTo(0, 0);
   }
   $("#menuAdm").addEventListener("click", (e) => {
@@ -1128,7 +1132,10 @@
     tentar(10);
     history.replaceState(null, "", location.pathname);
   }
-  window.addEventListener("hashchange", () => { if (location.hash === "#olx" && token) abrirAba("olx"); else abrirLink(location.href); });
+  window.addEventListener("hashchange", () => {
+    const aba = { "#olx": "olx", "#videos": "videos", "#trafego": "trafego" }[location.hash];
+    if (aba && token) abrirAba(aba); else abrirLink(location.href);
+  });
 
   /* =========================================================
      DOCUMENTOS DO CLIENTE (só a equipe vê)
@@ -1467,6 +1474,183 @@
       toast(`Orçamento alterado para ${BRL2.format(valor)}/dia.`);
       carregarTrafego();
     } catch (err) { toast(err.message, true); }
+  });
+
+  /* =========================================================
+     PEDIDOS DE SERVIÇO: vídeo Recife Ordinário e anúncio pago
+     (a equipe pede, o Operador executa)
+     ========================================================= */
+  const SERV = {
+    video: {
+      caixa: "#servVideo", badge: "#nVideo",
+      titulo: "Vídeos Recife Ordinário", icone: "fa-solid fa-video",
+      texto: "Peça um vídeo de uma moto do estoque para o <b>Recife Ordinário</b>. Depois do pedido, a gravação é agendada e o vídeo publicado.",
+      botao: "Pedir vídeo", modalTitulo: "Pedir vídeo no Recife Ordinário",
+      aviso: ["Pedido enviado para agendamento.", "Você acompanha aqui quando a gravação for agendada e o vídeo publicado."],
+      status: {
+        aguardando: ["Aguardando agendamento", "fa-regular fa-clock", "olx-st--aguardando"],
+        agendado: ["Gravação agendada", "fa-regular fa-calendar-check", "olx-st--aguardando"],
+        publicado: ["Publicado", "fa-solid fa-circle-check", "olx-st--ativo"],
+        recusado: ["Não aprovado", "fa-solid fa-circle-xmark", "olx-st--recusado"],
+        cancelado: ["Cancelado", "fa-solid fa-ban", "olx-st--cancelado"],
+      },
+      acoes: {
+        aguardando: [["agendar", "Agendar", "fa-regular fa-calendar"], ["publicar", "Publicado", "fa-solid fa-check"], ["recusar", "Recusar", "fa-solid fa-xmark"]],
+        agendado: [["agendar", "Reagendar", "fa-regular fa-calendar"], ["publicar", "Publicado", "fa-solid fa-check"], ["recusar", "Recusar", "fa-solid fa-xmark"]],
+      },
+    },
+    anuncio: {
+      caixa: "#servAnuncio", badge: "#nAnuncio",
+      titulo: "Pedir anúncio pago", icone: "fa-solid fa-rocket",
+      texto: "Escolha uma moto do estoque para <b>impulsionar com anúncio pago</b> (Instagram e Facebook, levando para o WhatsApp da loja).",
+      botao: "Anunciar", modalTitulo: "Pedir anúncio pago",
+      aviso: ["Pedido enviado! O anúncio entra no ar em até 24 horas.", "Você acompanha aqui quando estiver no ar."],
+      status: {
+        aguardando: ["Aguardando publicação", "fa-regular fa-clock", "olx-st--aguardando"],
+        ativo: ["No ar", "fa-solid fa-circle-play", "olx-st--ativo"],
+        concluido: ["Concluído", "fa-solid fa-flag-checkered", "olx-st--expirado"],
+        recusado: ["Não aprovado", "fa-solid fa-circle-xmark", "olx-st--recusado"],
+        cancelado: ["Cancelado", "fa-solid fa-ban", "olx-st--cancelado"],
+      },
+      acoes: {
+        aguardando: [["ativar", "No ar", "fa-solid fa-play"], ["recusar", "Recusar", "fa-solid fa-xmark"]],
+        ativo: [["concluir", "Concluir", "fa-solid fa-flag-checkered"]],
+      },
+    },
+  };
+  const serv = { video: null, anuncio: null };
+  let servAtual = null; // { tipo, moto }
+
+  async function carregarServico(tipo) {
+    try { serv[tipo] = await api(`/api/servicos/${tipo}`); renderServico(tipo); }
+    catch (err) { $(SERV[tipo].caixa).innerHTML = `<div class="aviso-busca">${esc(err.message)}</div>`; }
+  }
+  function detalheServico(tipo, p) {
+    const partes = [];
+    if (tipo === "anuncio") partes.push(`${BRL2.format(p.valorDia)}/dia · ${p.dias} dia${p.dias > 1 ? "s" : ""}${p.regiao ? " · " + esc(p.regiao) : ""}`);
+    if (p.status === "agendado" && p.agendadoPara) partes.push(`Gravação: ${esc(p.agendadoPara)}`);
+    if (p.status === "recusado" && p.motivo) partes.push(esc(p.motivo));
+    if (p.obs) partes.push(`“${esc(p.obs)}”`);
+    return partes.join(" · ");
+  }
+  function renderServico(tipo) {
+    const cfg = SERV[tipo], d = serv[tipo];
+    if (!d) return;
+    const aguardando = d.pedidos.filter((p) => p.status === "aguardando").length;
+    $(cfg.badge).textContent = d.operador && aguardando ? aguardando : "";
+    const emAndamento = new Set(d.pedidos.filter((p) => ["aguardando", "agendado", "ativo"].includes(p.status)).map((p) => p.motoId));
+    const semCota = d.limite != null && d.restantes <= 0;
+    const visiveis = d.pedidos.filter((p) => p.status !== "cancelado").slice(0, 50);
+    const fila = d.pedidos.filter((p) => cfg.acoes[p.status]);
+    const motos = estado.motos.filter((m) => m.status !== "vendida");
+    $(cfg.caixa).innerHTML = `
+      <div class="olx-topo cartao">
+        <div class="olx-topo__txt">
+          <h2><i class="${cfg.icone}" style="color:var(--ouro)"></i> ${cfg.titulo}</h2>
+          <p class="dica">${cfg.texto}</p>
+        </div>
+        ${d.limite != null ? `<div class="olx-cota"><strong>${d.restantes}</strong><span>de <b>${d.limite}</b> disponíveis neste mês</span><small>Renova em ${dataCurta(d.renovaEm)}</small></div>` : ""}
+      </div>
+      ${d.operador ? `<section class="bloco-res"><h3><i class="fa-solid fa-user-gear"></i> Para fazer (Operador)</h3><ul class="lista">${fila.length ? fila.map((p) => `
+        <li class="olx-op" data-id="${esc(p.id)}">
+          <div class="olx-op__cab"><div class="item__foto">${capaMoto(p.moto)}</div>
+            <div><h3>${esc(p.moto.marca)} ${esc(p.moto.modelo)} ${p.moto.ano}</h3>
+            <p><span class="item__preco">${BRL.format(p.moto.preco)}</span> · ${esc(p.pedidoPor)} · ${new Date(p.pedidoEm).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</p>
+            <p class="dica">${detalheServico(tipo, p)}</p></div></div>
+          ${p.moto.fotos.length ? `<div class="olx-op__fotos">${p.moto.fotos.map((f, i) => `<a href="${esc(f)}" target="_blank" rel="noopener" download>Foto ${i + 1}</a>`).join("")}</div>` : ""}
+          <div class="procura__acoes">${cfg.acoes[p.status].map(([a, t, ic], i, arr) => `<button class="${i === 0 ? "btn btn--ouro btn--sm" : "icone"}" data-serv-acao="${a}"><i class="${ic}"></i> ${i === 0 ? t : `<b>${t}</b>`}</button>`).join("")}</div>
+        </li>`).join("") : `<li class="convs__vazio">Nada pendente. 🎉</li>`}</ul></section>` : ""}
+      <section class="bloco-res"><h3><i class="fa-solid fa-list-check"></i> Pedidos</h3><ul class="lista">${visiveis.length ? visiveis.map((p) => {
+        const [t, ic, cls] = cfg.status[p.status] || cfg.status.aguardando;
+        return `<li class="item" data-id="${esc(p.id)}">
+          <div class="item__foto">${capaMoto(p.moto)}</div>
+          <div class="item__info"><h3>${esc(p.moto.marca)} ${esc(p.moto.modelo)} ${p.moto.ano}</h3>
+            <p>por ${esc(p.pedidoPor)} · ${dataCurta(p.pedidoEm)}</p>
+            <div class="item__tags"><span class="olx-st ${cls}"><i class="${ic}"></i> ${t}</span><span class="dica">${detalheServico(tipo, p)}</span></div></div>
+          <div class="item__acoes">
+            ${p.link ? `<a class="icone" href="${esc(p.link)}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> <b>Ver</b></a>` : ""}
+            ${p.status === "aguardando" ? `<button class="icone icone--perigo" data-serv-acao="cancelar"><i class="fa-solid fa-ban"></i> <b>Cancelar</b></button>` : ""}
+          </div></li>`;
+      }).join("") : `<li class="convs__vazio">Nenhum pedido ainda.</li>`}</ul></section>
+      <section class="bloco-res"><h3><i class="fa-solid fa-motorcycle"></i> Escolher moto do estoque</h3><ul class="lista">${motos.length ? motos.map((m) => `
+        <li class="item" data-moto="${esc(m.id)}">
+          <div class="item__foto">${capaMoto(m)}</div>
+          <div class="item__info"><h3>${esc(m.marca)} ${esc(m.modelo)}</h3><p><span class="item__preco">${BRL.format(m.preco)}</span> · ${m.ano} · ${m.km ? NUM.format(m.km) + " km" : "0 km"}</p></div>
+          <div class="item__acoes">${emAndamento.has(m.id)
+            ? `<span class="olx-st olx-st--ativo"><i class="fa-solid fa-check"></i> Em andamento</span>`
+            : `<button class="btn btn--ouro btn--sm" data-serv-pedir ${semCota ? "disabled" : ""}><i class="${cfg.icone}"></i> ${cfg.botao}</button>`}</div>
+        </li>`).join("") : `<li class="convs__vazio">Nenhuma moto à venda no estoque.</li>`}</ul></section>`;
+  }
+
+  function abrirPedidoServico(tipo, m) {
+    const cfg = SERV[tipo], d = serv[tipo];
+    servAtual = { tipo, moto: m };
+    $("#tituloServico").textContent = cfg.modalTitulo;
+    $("#corpoServico").innerHTML = `
+      <ul class="lista"><li class="item"><div class="item__foto">${capaMoto(m)}</div><div class="item__info"><h3>${esc(m.marca)} ${esc(m.modelo)} ${m.ano}</h3><p><span class="item__preco">${BRL.format(m.preco)}</span> · ${m.km ? NUM.format(m.km) + " km" : "0 km"}</p></div></li></ul>
+      ${tipo === "anuncio" ? `
+        <div class="grade-form">
+          <label class="campo"><span>Valor por dia (R$)</span><input name="valorDia" inputmode="decimal" value="20" required></label>
+          <label class="campo"><span>Duração</span><select name="dias"><option value="3">3 dias</option><option value="7" selected>7 dias</option><option value="15">15 dias</option><option value="30">30 dias</option></select></label>
+        </div>
+        <label class="campo"><span>Região / público (opcional)</span><input name="regiao" placeholder="Ex.: Recife e região metropolitana, 18 a 45 anos"></label>
+        <p class="dica" id="totalAnuncio"></p>` : ""}
+      <label class="campo"><span>Observação (opcional)</span><textarea name="obs" rows="2" placeholder="${tipo === "video" ? "Ex.: destacar que aceita troca e financia" : "Ex.: destacar entrada facilitada"}"></textarea></label>
+      <div class="olx-aviso"><i class="fa-regular fa-clock"></i><div><b>${cfg.aviso[0]}</b><span>${cfg.aviso[1]}</span></div></div>
+      ${d.limite != null ? `<p class="dica">Vai usar 1 dos ${d.restantes} disponíveis neste mês.</p>` : ""}`;
+    const f = $("#formServico");
+    const total = () => {
+      if (tipo !== "anuncio") return;
+      const v = Number(String(f.valorDia.value).replace(/\./g, "").replace(",", ".")) || 0;
+      $("#totalAnuncio").innerHTML = v ? `Investimento total estimado: <b>${BRL2.format(v * Number(f.dias.value))}</b>` : "";
+    };
+    if (tipo === "anuncio") { f.valorDia.oninput = total; f.dias.onchange = total; total(); }
+    $("#modalServico").hidden = false;
+  }
+
+  document.addEventListener("click", async (e) => {
+    const pedir = e.target.closest("[data-serv-pedir]");
+    const acaoBtn = e.target.closest("[data-serv-acao]");
+    if (!pedir && !acaoBtn) return;
+    const tipo = e.target.closest("#servVideo") ? "video" : e.target.closest("#servAnuncio") ? "anuncio" : null;
+    if (!tipo) return;
+    if (pedir) {
+      const m = estado.motos.find((x) => x.id === pedir.closest("[data-moto]").dataset.moto);
+      if (m) abrirPedidoServico(tipo, m);
+      return;
+    }
+    const acao = acaoBtn.dataset.servAcao;
+    const id = acaoBtn.closest("[data-id]").dataset.id;
+    let corpo = { id };
+    if (acao === "cancelar" && !confirm("Cancelar este pedido?")) return;
+    if (acao === "agendar") { const d = prompt("Data e horário da gravação (ex.: 20/12 às 15h):", ""); if (d === null) return; corpo.data = d; }
+    if (acao === "publicar" || acao === "ativar") { const l = prompt("Link (opcional):", ""); if (l === null) return; corpo.link = l.trim(); }
+    if (acao === "recusar") { const r = prompt("Motivo (a equipe vai ver):", "Não foi possível fazer este pedido agora."); if (r === null) return; corpo.motivo = r; }
+    try {
+      serv[tipo] = await api(`/api/servicos/${tipo}/${acao}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) });
+      renderServico(tipo);
+      toast({ cancelar: "Pedido cancelado.", agendar: "Gravação agendada.", publicar: "Marcado como publicado.", ativar: "Anúncio marcado como no ar.", concluir: "Anúncio concluído.", recusar: "Pedido recusado." }[acao] || "Feito.");
+    } catch (err) { toast(err.message, true); }
+  });
+  $("#modalServico").addEventListener("click", (e) => { if (e.target.closest("[data-fechar-serv]")) $("#modalServico").hidden = true; });
+  $("#formServico").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!servAtual) return;
+    const { tipo, moto } = servAtual, f = e.target, btn = $("#btnServico");
+    const corpo = { motoId: moto.id, obs: f.obs.value };
+    if (tipo === "anuncio") {
+      corpo.valorDia = Number(String(f.valorDia.value).replace(/\./g, "").replace(",", "."));
+      corpo.dias = Number(f.dias.value);
+      corpo.regiao = f.regiao.value;
+    }
+    btn.disabled = true;
+    try {
+      serv[tipo] = await api(`/api/servicos/${tipo}/pedir`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) });
+      $("#modalServico").hidden = true;
+      renderServico(tipo);
+      toast(SERV[tipo].aviso[0]);
+    } catch (err) { toast(err.message, true); }
+    finally { btn.disabled = false; }
   });
 
   /* ---------- Mandar moto do estoque ---------- */
