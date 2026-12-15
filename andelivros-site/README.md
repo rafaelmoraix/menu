@@ -25,3 +25,13 @@ npm run dev        # http://localhost:3000
 - `src/app/admin` — painel para a equipe publicar notícias, eventos, cursos, vídeos, documentos e ler mensagens
 - `src/lib/site.ts` — menu, contatos e redes sociais
 - `supabase/` — estrutura do banco e regras de segurança
+
+## Publicar na Cloudflare (Workers — plano grátis)
+```bash
+npx wrangler login          # ou defina CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID
+npm run deploy              # gera a versão Cloudflare e publica
+```
+- As variáveis do Supabase entram no painel da Cloudflare → Workers → andelivros → Settings → Variables
+  (ou em `.dev.vars` para testar localmente com `npm run preview`).
+- Domínio próprio: Workers → andelivros → Settings → Domains & Routes → adicionar `andelivros.org.br`.
+  **Ao mudar o DNS, copie os registros MX (e-mail) da Locaweb para não derrubar o e-mail.**
