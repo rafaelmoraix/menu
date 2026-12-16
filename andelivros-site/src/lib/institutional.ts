@@ -7,8 +7,9 @@ import { site } from "./site";
 // Dados institucionais editáveis no painel (/admin/institucional).
 // Texto vazio no banco = usa o valor padrão abaixo.
 export const settingFields = [
-  { key: "razao_social", label: "Razão social", kind: "text", default: "Associação do Nordeste das Distribuidoras e Editoras de Livros — ANDELIVROS" },
-  { key: "cnpj", label: "CNPJ", kind: "text", default: "" },
+  { key: "razao_social", label: "Razão social", kind: "text", default: "Associação do Nordeste de Distribuidoras e Editoras de Livros — ANDELIVROS" },
+  { key: "cnpj", label: "CNPJ", kind: "text", default: "01.062.929/0001-08" },
+  { key: "inscricao_estadual", label: "Inscrição estadual", kind: "text", default: "0606506-64" },
   { key: "telefone", label: "Telefone", kind: "text", default: site.phone },
   { key: "email", label: "E-mail", kind: "text", default: site.email },
   { key: "endereco", label: "Endereço (uma linha por linha do endereço)", kind: "area", default: site.address.join("\n") },

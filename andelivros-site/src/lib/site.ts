@@ -1,10 +1,10 @@
 export const site = {
   name: "Andelivros",
-  fullName: "Associação do Nordeste das Distribuidoras e Editoras de Livros",
+  fullName: "Associação do Nordeste de Distribuidoras e Editoras de Livros",
   email: "contato@andelivros.org.br",
   phone: "(81) 9 9691.9032",
   whatsapp: "5581996919032",
-  address: ["Rua Bispo Cardoso Ayres, 147", "Soledade, Recife — PE", "CEP 50050-130"],
+  address: ["Rua Visconde de Goiana, 209", "Boa Vista, Recife — PE", "CEP 50070-405"],
   social: {
     instagram: "https://www.instagram.com/andelivros/",
     facebook: "https://www.facebook.com/andelivros/",

@@ -28,7 +28,7 @@ const anton = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   title: {
-    default: "Andelivros — Associação do Nordeste das Distribuidoras e Editoras de Livros",
+    default: "Andelivros — Associação do Nordeste de Distribuidoras e Editoras de Livros",
     template: "%s · Andelivros",
   },
   description:

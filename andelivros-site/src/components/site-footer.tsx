@@ -50,7 +50,8 @@ export async function SiteFooter() {
             <Logo light />
             <dl className="mt-6 space-y-1.5 text-[14.5px]">
               <div><dt className="sr-only">Razão social</dt><dd className="font-semibold text-white">{info.razao_social}</dd></div>
-              <div className="flex gap-1.5"><dt className="font-semibold text-white/90">CNPJ:</dt><dd>{info.cnpj || "a informar"}</dd></div>
+              {info.cnpj && <div className="flex gap-1.5"><dt className="font-semibold text-white/90">CNPJ:</dt><dd>{info.cnpj}</dd></div>}
+              {info.inscricao_estadual && <div className="flex gap-1.5"><dt className="font-semibold text-white/90">Insc. Estadual:</dt><dd>{info.inscricao_estadual}</dd></div>}
             </dl>
           </div>
           <div className="space-y-4 text-[14.5px] leading-normal">
