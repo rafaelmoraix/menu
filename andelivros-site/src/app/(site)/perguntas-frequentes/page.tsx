@@ -14,7 +14,7 @@ export default async function PerguntasFrequentes() {
   const horario = info.horario.charAt(0).toLowerCase() + info.horario.slice(1);
   const faq: [string, ReactNode][] = [
     ["O que é a ANDELIVROS?", "Associação civil sem fins lucrativos, fundada em 1995, em Recife, que reúne distribuidoras e editoras de livros do Nordeste e promove o livro e a leitura com feiras, eventos literários e cursos de formação."],
-    ["A ANDELIVROS é órgão público?", "Não. É associação privada; publica informações sobre sua estrutura e suas parcerias porque recebe recursos públicos para executá-las."],
+    ["A ANDELIVROS é órgão público?", "Não. A ANDELIVROS é associação civil de direito privado, sem fins econômicos. Publica informações sobre as despesas que executa, em sua maioria com recursos públicos, por força da Lei nº 12.527/2011 e da Lei nº 13.019/2014."],
     ["Quais parcerias com o poder público ela mantém?", <>Ver <Link href="/transparencia/parcerias-com-o-poder-publico" className="link">Transparência &gt; Parcerias com o poder público</Link>.</>],
     ["Como peço uma informação?", <>Pelo <Link href="/acesso-a-informacao" className="link">formulário de Acesso à Informação</Link>, pelo e-mail <a href={`mailto:${info.email_transparencia}`} className="link">{info.email_transparencia}</a> ou na sede, {horario}. O canal atende a pedidos sobre a estrutura, os dirigentes e os recursos públicos recebidos; outros pedidos serão analisados pela associação.</>],
     ["Preciso explicar o motivo?", "Não."],
@@ -24,7 +24,7 @@ export default async function PerguntasFrequentes() {
     ["Os dirigentes são remunerados?", "Não. O Estatuto vigente proíbe remuneração pelo exercício dos cargos (art. 22)."],
     ["Onde está o Estatuto?", <>Em <Link href="/transparencia/estatuto-e-atas" className="link">Transparência &gt; Estatuto e atas</Link>.</>],
     ["O que é CLIPE?", "O Circuito Literário é um evento literário e cultural itinerante gratuito, realizado pela Andelivros, em parceria com o Governo do Estado, criado para democratizar o acesso ao livro, incentivar a leitura e fomentar debates educacionais do litoral ao sertão."],
-    ["O que é o Bônus Livro?", "Benefício do Governo de Pernambuco (Lei estadual nº 18.410/2023) para que os servidores em exercício na Secretaria de Educação e Esportes comprem livros em feiras apoiadas pela Secretaria. Dúvidas sobre o direito ao bônus devem ser dirigidas à Secretaria."],
+    ["O que é o Bônus Livro?", "Benefício que o poder público costuma conceder aos profissionais da educação para a compra de livros e material didático. Em Pernambuco, foi instituído pela Lei estadual nº 18.410/2023, que o concede aos servidores em exercício na Secretaria de Educação para uso em feiras de livros apoiadas pela Secretaria. Dúvidas sobre o direito ao bônus devem ser dirigidas à Secretaria de Educação."],
     ["Os cursos são gratuitos? Como valido o certificado?", <>Sim. A validação é feita em <Link href="/certificado" className="link">Validar certificado</Link>, com o código impresso.</>],
     ["Como meus dados são tratados?", "Conforme a Política de Privacidade da ANDELIVROS."],
     ["Como posso apoiar as atividades institucionais da Andelivros?", <>Entre em contato com a associação pelo e-mail <a href={`mailto:${info.email}`} className="link">{info.email}</a>.</>],
