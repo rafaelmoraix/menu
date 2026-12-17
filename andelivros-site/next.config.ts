@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Data e hora da publicação, usada em "Atualizado em".
+  env: { BUILD_TIME: new Date().toISOString() },
   experimental: {
     // Capas (até 5 MB) e PDFs de documentos (até 10 MB) enviados pelo painel admin.
     serverActions: { bodySizeLimit: "11mb" },

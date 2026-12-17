@@ -106,3 +106,27 @@
     font-family: var(--font-serif);
   }
 }
+
+/* Alto contraste (barra de acessibilidade): fundo preto, texto branco, links amarelos. */
+html.alto-contraste body *:not(svg):not(svg *):not(img):not(video):not(iframe) {
+  background-color: #000 !important;
+  background-image: none !important;
+  color: #fff !important;
+  border-color: #fff !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+html.alto-contraste body a,
+html.alto-contraste body a *,
+html.alto-contraste body button,
+html.alto-contraste body summary {
+  color: #ff0 !important;
+}
+html.alto-contraste body a { text-decoration: underline !important; }
+html.alto-contraste body .btn { border: 2px solid #ff0 !important; }
+html.alto-contraste body img { filter: grayscale(1) contrast(1.2); opacity: .55; }
+html.alto-contraste body input,
+html.alto-contraste body textarea,
+html.alto-contraste body select { border: 2px solid #fff !important; }
+html.alto-contraste :focus-visible { outline-color: #ff0 !important; }
+html.alto-contraste [vw] * { background-color: revert !important; color: revert !important; }

@@ -1,0 +1,624 @@
+{
+ "files": [
+  {
+   "section": "despesas-com-recursos-publicos",
+   "partnership": "clipe-2026-termo-de-fomento-01-2026",
+   "name": "01_Despesas_do_Termo_de_Fomento_01-2026_CLIPE_2026.csv",
+   "url": "/transparencia/despesas-com-recursos-publicos/clipe-2026-termo-de-fomento-01-2026/01_Despesas_do_Termo_de_Fomento_01-2026_CLIPE_2026.csv",
+   "ext": "csv",
+   "size": 3345,
+   "table": [
+    [
+     "Item",
+     "Referente a",
+     "Meta do plano de trabalho",
+     "Valor pago",
+     "Data do pagamento",
+     "Forma de pagamento",
+     "Documento fiscal",
+     "Número do documento",
+     "CNPJ do beneficiário",
+     "Favorecido"
+    ],
+    [
+     "1",
+     "Infraestrutura e serviços das feiras: palcos, galpão, aluguel de espaço, som, iluminação, ambientação, segurança, recepção, controle de acesso, limpeza, banners, tráfego, hospedagem e alimentação",
+     "1 - Feiras literárias",
+     "R$1.048.203,10",
+     "15/04/2026",
+     "TED",
+     "Nota fiscal",
+     "00004",
+     "63.747.239/0001-40",
+     "William Entretenimentos LTDA"
+    ],
+    [
+     "2",
+     "Infraestrutura das feiras (tablado, sonorização, iluminação, segurança, limpeza e bombeiro civil) - etapa Recife",
+     "1 - Feiras literárias",
+     "R$55.000,00",
+     "27/04/2026",
+     "TED",
+     "Nota fiscal",
+     "00008",
+     "63.747.239/0001-40",
+     "William Entretenimentos LTDA"
+    ],
+    [
+     "3",
+     "Infraestrutura e serviços das feiras: palcos, galpão, aluguel de espaço, som, iluminação, ambientação, segurança, recepção, controle de acesso, limpeza, banners, tráfego, hospedagem e alimentação",
+     "1 - Feiras literárias",
+     "R$550.000,00",
+     "27/04/2026",
+     "TED",
+     "Nota fiscal",
+     "00009",
+     "63.747.239/0001-40",
+     "William Entretenimentos LTDA"
+    ],
+    [
+     "4",
+     "Infraestrutura e serviços das feiras: palcos, galpão, aluguel de espaço, som, iluminação, ambientação, segurança, recepção, controle de acesso, limpeza, banners, tráfego, hospedagem e alimentação",
+     "1 - Feiras literárias",
+     "R$485.986,90",
+     "22/05/2026",
+     "TED",
+     "Nota fiscal",
+     "000014",
+     "63.747.239/0001-40",
+     "William Entretenimentos LTDA"
+    ],
+    [
+     "5",
+     "Montagem de infraestrutura de estandes das feiras",
+     "1 - Feiras literárias",
+     "R$835.000,00",
+     "17/04/2026",
+     "Pix",
+     "Nota fiscal",
+     "188",
+     "43.903.141/0001-27",
+     "CT Eventos e Feiras LTDA"
+    ],
+    [
+     "6",
+     "Montagem, manutenção e desmontagem de estandes - etapa Recife",
+     "1 - Feiras literárias",
+     "R$275.000,00",
+     "27/04/2026",
+     "Pix",
+     "Nota fiscal",
+     "194",
+     "43.903.141/0001-27",
+     "CT Eventos e Feiras LTDA"
+    ],
+    [
+     "7",
+     "Montagem de infraestrutura de estandes das feiras",
+     "1 - Feiras literárias",
+     "R$235.600,00",
+     "13/05/2026",
+     "Pix",
+     "Nota fiscal",
+     "198",
+     "43.903.141/0001-27",
+     "CT Eventos e Feiras LTDA"
+    ],
+    [
+     "8",
+     "Contratação de palestrantes e atrações culturais, com passagens aéreas",
+     "3 - Palestras, shows e atrações culturais",
+     "R$35.007,50",
+     "21/05/2026",
+     "Transferência",
+     "Nota fiscal",
+     "10",
+     "48.992.512/0001-08",
+     "A. C. Serviços de Eventos e Feiras LTDA"
+    ],
+    [
+     "9",
+     "Contratação de palestrantes e atrações culturais, com passagens aéreas",
+     "3 - Palestras, shows e atrações culturais",
+     "R$20.015,00",
+     "21/05/2026",
+     "Transferência",
+     "Nota fiscal",
+     "15",
+     "48.992.512/0001-08",
+     "A. C. Serviços de Eventos e Feiras LTDA"
+    ],
+    [
+     "10",
+     "Contratação de palestrantes e atrações culturais, com passagens aéreas",
+     "3 - Palestras, shows e atrações culturais",
+     "R$27.500,00",
+     "21/05/2026",
+     "Transferência",
+     "Nota fiscal",
+     "11",
+     "48.992.512/0001-08",
+     "A. C. Serviços de Eventos e Feiras LTDA"
+    ],
+    [
+     "11",
+     "Contratação de palestrantes e atrações culturais, com passagens aéreas",
+     "3 - Palestras, shows e atrações culturais",
+     "R$22.500,00",
+     "22/05/2026",
+     "Transferência",
+     "Nota fiscal",
+     "12",
+     "48.992.512/0001-08",
+     "A. C. Serviços de Eventos e Feiras LTDA"
+    ],
+    [
+     "12",
+     "Emissão, gerenciamento e entrega dos cartões magnéticos do bônus-livro",
+     "2 - Atendimento aos servidores com cartões do bônus-livro",
+     "R$1.217.611,44",
+     "12/06/2026",
+     "Transferência",
+     "",
+     "",
+     "03.817.702/0001-50",
+     "Volus Instituição de Pagamento LTDA"
+    ],
+    [
+     "13",
+     "Devolução de valor à conta da parceria (crédito)",
+     "1 - Feiras literárias",
+     "-R$10.000,00",
+     "08/07/2026",
+     "Transferência recebida",
+     "",
+     "",
+     "43.903.141/0001-27",
+     "CT Eventos e Feiras LTDA"
+    ],
+    [
+     "",
+     "TOTAL (repasse da SEE-PE de R$3.095.990,00 e contrapartida de R$1.701.433,94)",
+     "",
+     "R$4.797.423,94",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "xlsx": {
+    "url": "/transparencia/despesas-com-recursos-publicos/clipe-2026-termo-de-fomento-01-2026/01_Despesas_do_Termo_de_Fomento_01-2026_CLIPE_2026.xlsx",
+    "size": 6413
+   }
+  },
+  {
+   "section": "despesas-com-recursos-publicos",
+   "partnership": "clipe-2026-termo-de-fomento-01-2026",
+   "name": "02_Bonus-Livro_CLIPE_2026_valor_consumido_pelos_profissionais.csv",
+   "url": "/transparencia/despesas-com-recursos-publicos/clipe-2026-termo-de-fomento-01-2026/02_Bonus-Livro_CLIPE_2026_valor_consumido_pelos_profissionais.csv",
+   "ext": "csv",
+   "size": 2838,
+   "table": [
+    [
+     "Item",
+     "Informação",
+     "Dado",
+     "Fundamento ou fonte"
+    ],
+    [
+     "1",
+     "Programa",
+     "Bônus-Livro: benefício financeiro individual concedido pelo Estado de Pernambuco aos servidores da Secretaria de Educação para aquisição de livros, com o objetivo de melhorar a qualidade do ensino e incentivar a atualização e a formação continuada dos profissionais",
+     "Lei Estadual nº 18.410/2023, art. 1º"
+    ],
+    [
+     "2",
+     "Natureza do benefício",
+     "Benefício do próprio servidor, sem natureza salarial, custeado por dotação orçamentária própria da Secretaria de Educação",
+     "Lei Estadual nº 18.410/2023, arts. 4º e 5º"
+    ],
+    [
+     "3",
+     "Valor individual em 2026",
+     "R$1.090,14 para professores e R$545,07 para os demais servidores",
+     "Decreto Estadual nº 60.324/2026, art. 1º"
+    ],
+    [
+     "4",
+     "Forma de concessão",
+     "Crédito em cartão magnético intransferível, individualizado e personalizado com a identificação do servidor, vedada a entrega a terceiros, a procuração e a conversão em dinheiro",
+     "Decreto Estadual nº 56.274/2024, art. 2º, § 4º, e art. 4º"
+    ],
+    [
+     "5",
+     "Local e período de uso",
+     "Uso restrito ao local das feiras e ao período do evento: etapas de Serra Talhada, Petrolina, Recife e Caruaru do CLIPE 2026, realizadas entre março e maio de 2026",
+     "Decreto Estadual nº 56.274/2024, art. 3º"
+    ],
+    [
+     "6",
+     "Escolha dos livros e dos expositores",
+     "Feita livremente pelo próprio servidor, que decide quais livros adquirir e de quais expositores, dentro do seu crédito individual. A ANDELIVROS não escolhe os livros nem direciona as compras",
+     "Lei Estadual nº 18.410/2023; Decreto Estadual nº 56.274/2024, arts. 2º, § 4º, e 4º"
+    ],
+    [
+     "7",
+     "Apuração do valor",
+     "O valor final corresponde ao que foi efetivamente consumido nos cartões.",
+     "Decreto Estadual nº 56.274/2024, art. 4º, parágrafo único"
+    ],
+    [
+     "8",
+     "Profissionais atendidos",
+     "41.412 servidores, sendo 33.247 professores e 8.165 servidores de funções administrativas",
+     "Apuração do consumo dos cartões (Decreto Estadual nº 56.274/2024, art. 4º, parágrafo único)"
+    ],
+    [
+     "9",
+     "Valor total consumido pelos profissionais nas quatro etapas",
+     "R$ 40.552.345,25",
+     "Apuração do consumo dos cartões (Decreto Estadual nº 56.274/2024, art. 4º, parágrafo único)"
+    ],
+    [
+     "10",
+     "Papel da ANDELIVROS",
+     "Recebe da Secretaria de Educação o valor apurado do consumo dos cartões e o repassa aos expositores, conforme as vendas realizadas aos servidores, com prestação de contas própria do consumo dos créditos",
+     "Termo de Fomento nº 01/2026, cláusulas 4.2, \"s\" e \"t\", e 5.1.1"
+    ],
+    [
+     "11",
+     "Relação com o termo de fomento",
+     "O valor do Bônus-Livro não integra o valor do Termo de Fomento nº 01/2026 (R$4.797.423,94), que custeou a organização das feiras. Do termo, saiu apenas o custo de emissão, gerenciamento e entrega dos cartões, informado na planilha de despesas do termo",
+     "Termo de Fomento nº 01/2026, cláusula 2.1; planilha 01 de despesas do termo"
+    ],
+    [
+     "12",
+     "Atualização",
+     "Informações atualizadas em 17/12/2026",
+     ""
+    ]
+   ],
+   "xlsx": {
+    "url": "/transparencia/despesas-com-recursos-publicos/clipe-2026-termo-de-fomento-01-2026/02_Bonus-Livro_CLIPE_2026_valor_consumido_pelos_profissionais.xlsx",
+    "size": 6360
+   }
+  },
+  {
+   "section": "despesas-com-recursos-publicos",
+   "partnership": "jua-literario-2026-termo-de-fomento-003-2026",
+   "name": "Despesas_do_Termo_de_Fomento_003-2026_Jua_Literario_2026_parcial.csv",
+   "url": "/transparencia/despesas-com-recursos-publicos/jua-literario-2026-termo-de-fomento-003-2026/Despesas_do_Termo_de_Fomento_003-2026_Jua_Literario_2026_parcial.csv",
+   "ext": "csv",
+   "size": 487,
+   "table": [
+    [
+     "Item",
+     "Referente a",
+     "Meta do plano de trabalho",
+     "Valor pago",
+     "Data do pagamento",
+     "Forma de pagamento",
+     "Documento fiscal",
+     "Número do documento",
+     "CNPJ do beneficiário",
+     "Favorecido"
+    ],
+    [
+     "1",
+     "Locação, montagem e desmontagem de galpão, estandes e ambientação dos espaços temáticos",
+     "2 - Estrutura do festival",
+     "R$1.380.042,00",
+     "21/07/2026",
+     "Pix",
+     "Nota fiscal",
+     "45",
+     "03.102.995/0001-90",
+     "Maviael M. dos Santos LTDA"
+    ],
+    [
+     "",
+     "TOTAL PAGO ATÉ 21/10/2026 (prestação de contas parcial; 1ª parcela do repasse)",
+     "",
+     "R$1.380.042,00",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "xlsx": {
+    "url": "/transparencia/despesas-com-recursos-publicos/jua-literario-2026-termo-de-fomento-003-2026/Despesas_do_Termo_de_Fomento_003-2026_Jua_Literario_2026_parcial.xlsx",
+    "size": 5284
+   }
+  },
+  {
+   "section": "estatuto-e-atas",
+   "partnership": null,
+   "name": "2024-04-09_Certidao_registro_alteracao_de_atividades.pdf",
+   "url": "/transparencia/estatuto-e-atas/2024-04-09_Certidao_registro_alteracao_de_atividades.pdf",
+   "ext": "pdf",
+   "size": 6533933
+  },
+  {
+   "section": "estatuto-e-atas",
+   "partnership": null,
+   "name": "2026-01-25_Termo_de_posse_registrado.pdf",
+   "url": "/transparencia/estatuto-e-atas/2026-01-25_Termo_de_posse_registrado.pdf",
+   "ext": "pdf",
+   "size": 17724188
+  },
+  {
+   "section": "estatuto-e-atas",
+   "partnership": null,
+   "name": "2026-07-24_Certidao_registro_alteracao_de_endereco.pdf",
+   "url": "/transparencia/estatuto-e-atas/2026-07-24_Certidao_registro_alteracao_de_endereco.pdf",
+   "ext": "pdf",
+   "size": 5897868
+  },
+  {
+   "section": "estatuto-e-atas",
+   "partnership": null,
+   "name": "Estatuto_Social_texto_consolidado.txt",
+   "url": "/transparencia/estatuto-e-atas/Estatuto_Social_texto_consolidado.txt",
+   "ext": "txt",
+   "size": 28970
+  },
+  {
+   "section": "natureza-juridica-e-qualificacao",
+   "partnership": null,
+   "name": "Natureza_juridica_e_qualificacao.pdf",
+   "url": "/transparencia/natureza-juridica-e-qualificacao/Natureza_juridica_e_qualificacao.pdf",
+   "ext": "pdf",
+   "size": 44670
+  },
+  {
+   "section": "parcerias-com-o-poder-publico",
+   "partnership": "clipe-2026-termo-de-fomento-01-2026",
+   "name": "00_Dados_gerais_CLIPE_2026.csv",
+   "url": "/transparencia/parcerias-com-o-poder-publico/clipe-2026-termo-de-fomento-01-2026/00_Dados_gerais_CLIPE_2026.csv",
+   "ext": "csv",
+   "size": 1516,
+   "table": [
+    [
+     "Campo",
+     "Informação",
+     "Fonte"
+    ],
+    [
+     "Instrumento",
+     "Termo de Fomento nº 01/2026",
+     "Termo de Fomento"
+    ],
+    [
+     "Fundamento",
+     "Lei Federal nº 13.019/2014 e Decreto Estadual nº 44.474/2017",
+     "Termo de Fomento, preâmbulo"
+    ],
+    [
+     "Órgão concedente",
+     "Estado de Pernambuco – Secretaria de Educação (CNPJ 10.572.071/0001-12)",
+     "Termo de Fomento, preâmbulo"
+    ],
+    [
+     "Organização da sociedade civil",
+     "ANDELIVROS – Associação do Nordeste de Distribuidoras e Editoras de Livros (CNPJ 01.062.929/0001-08)",
+     "Termo de Fomento, preâmbulo"
+    ],
+    [
+     "Objeto",
+     "Projeto CLIPE – Circuito Literário de Pernambuco, com a realização de quatro feiras em Recife, Caruaru, Serra Talhada e Petrolina",
+     "Termo de Fomento, cláusula 1.1"
+    ],
+    [
+     "Data de assinatura",
+     "19/03/2026",
+     "Termo de Fomento; extrato no DOE-PE"
+    ],
+    [
+     "Publicação do extrato",
+     "Diário Oficial do Estado de Pernambuco de 21/03/2026",
+     "DOE-PE"
+    ],
+    [
+     "Vigência",
+     "19/03/2026 a 18/07/2026",
+     "Termo de Fomento, cláusula 3.1; extrato no DOE-PE"
+    ],
+    [
+     "Valor total",
+     "R$4.797.423,94",
+     "Termo de Fomento, cláusula 2.1"
+    ],
+    [
+     "Repasse do Estado",
+     "R$3.095.990,00",
+     "Termo de Fomento, cláusula 2.3"
+    ],
+    [
+     "Contrapartida da organização",
+     "R$1.701.433,94",
+     "Termo de Fomento, cláusula 2.2"
+    ],
+    [
+     "Valores liberados pelo Estado",
+     "R$1.795.990,00 em 08/04/2026 e R$1.300.000,00 em 18/05/2026, totalizando R$3.095.990,00",
+     "Ordens bancárias da Secretaria de Educação"
+    ],
+    [
+     "Situação da prestação de contas",
+     "Prestação de contas final apresentada em 18/08/2026, dentro do prazo, com as exigências atendidas; em análise pela Secretaria de Educação",
+     "Extrato da prestação de contas"
+    ],
+    [
+     "Atualização",
+     "17/12/2026",
+     ""
+    ]
+   ],
+   "xlsx": {
+    "url": "/transparencia/parcerias-com-o-poder-publico/clipe-2026-termo-de-fomento-01-2026/00_Dados_gerais_CLIPE_2026.xlsx",
+    "size": 5767
+   }
+  },
+  {
+   "section": "parcerias-com-o-poder-publico",
+   "partnership": "clipe-2026-termo-de-fomento-01-2026",
+   "name": "2026-03-19_Termo_de_Fomento_01-2026_SEE-PE_assinado.pdf",
+   "url": "/transparencia/parcerias-com-o-poder-publico/clipe-2026-termo-de-fomento-01-2026/2026-03-19_Termo_de_Fomento_01-2026_SEE-PE_assinado.pdf",
+   "ext": "pdf",
+   "size": 535361
+  },
+  {
+   "section": "parcerias-com-o-poder-publico",
+   "partnership": "clipe-2026-termo-de-fomento-01-2026",
+   "name": "2026-03-21_Extrato_DOE-PE_Termo_de_Fomento_01-2026.pdf",
+   "url": "/transparencia/parcerias-com-o-poder-publico/clipe-2026-termo-de-fomento-01-2026/2026-03-21_Extrato_DOE-PE_Termo_de_Fomento_01-2026.pdf",
+   "ext": "pdf",
+   "size": 284938
+  },
+  {
+   "section": "parcerias-com-o-poder-publico",
+   "partnership": "jua-literario-2026-termo-de-fomento-003-2026",
+   "name": "00_Dados_gerais_Jua_Literario_2026.csv",
+   "url": "/transparencia/parcerias-com-o-poder-publico/jua-literario-2026-termo-de-fomento-003-2026/00_Dados_gerais_Jua_Literario_2026.csv",
+   "ext": "csv",
+   "size": 1219,
+   "table": [
+    [
+     "Campo",
+     "Informação",
+     "Fonte"
+    ],
+    [
+     "Instrumento",
+     "Termo de Fomento nº 003/2026",
+     "Termo de Fomento"
+    ],
+    [
+     "Fundamento",
+     "Lei Federal nº 13.019/2014; inexigibilidade de chamamento público",
+     "Termo de Fomento, preâmbulo"
+    ],
+    [
+     "Órgão concedente",
+     "Município de Juazeiro (BA) – Secretaria Municipal de Educação (CNPJ 13.915.632/0001-27)",
+     "Termo de Fomento, preâmbulo"
+    ],
+    [
+     "Organização da sociedade civil",
+     "ANDELIVROS – Associação do Nordeste de Distribuidoras e Editoras de Livros (CNPJ 01.062.929/0001-08)",
+     "Termo de Fomento, preâmbulo"
+    ],
+    [
+     "Objeto",
+     "Realização do 2º Festival Literário de Juazeiro-BA – Juá Literário",
+     "Termo de Fomento, cláusula 1.1"
+    ],
+    [
+     "Data de assinatura",
+     "09/06/2026",
+     "Termo de Fomento"
+    ],
+    [
+     "Vigência",
+     "4 (quatro) meses a partir da assinatura",
+     "Termo de Fomento, cláusula 5.1"
+    ],
+    [
+     "Valor total",
+     "R$5.205.562,00, sem contrapartida financeira",
+     "Termo de Fomento, cláusulas 3.1 e 4.1"
+    ],
+    [
+     "Valores liberados pelo Município",
+     "R$1.380.042,00 em 17/07/2026 (1ª parcela)",
+     "Termo de Fomento, cláusula 3.2",
+     " crédito na conta específica da parceria"
+    ],
+    [
+     "Situação da prestação de contas",
+     "Prestação de contas parcial apresentada em 21/10/2026; prestação de contas final a apresentar dentro do prazo",
+     "Extrato da prestação de contas"
+    ],
+    [
+     "Atualização",
+     "17/12/2026",
+     ""
+    ]
+   ],
+   "xlsx": {
+    "url": "/transparencia/parcerias-com-o-poder-publico/jua-literario-2026-termo-de-fomento-003-2026/00_Dados_gerais_Jua_Literario_2026.xlsx",
+    "size": 5663
+   }
+  },
+  {
+   "section": "parcerias-com-o-poder-publico",
+   "partnership": "jua-literario-2026-termo-de-fomento-003-2026",
+   "name": "2026-06-09_Termo_de_Fomento_003-2026_Juazeiro-BA_assinado.pdf",
+   "url": "/transparencia/parcerias-com-o-poder-publico/jua-literario-2026-termo-de-fomento-003-2026/2026-06-09_Termo_de_Fomento_003-2026_Juazeiro-BA_assinado.pdf",
+   "ext": "pdf",
+   "size": 629409
+  },
+  {
+   "section": "prestacao-de-contas-e-demonstrativos",
+   "partnership": "clipe-2026-termo-de-fomento-01-2026",
+   "name": "2026-08-18_Oficio_045_encaminhamento_prestacao_de_contas_final.pdf",
+   "url": "/transparencia/prestacao-de-contas-e-demonstrativos/clipe-2026-termo-de-fomento-01-2026/2026-08-18_Oficio_045_encaminhamento_prestacao_de_contas_final.pdf",
+   "ext": "pdf",
+   "size": 91148
+  },
+  {
+   "section": "prestacao-de-contas-e-demonstrativos",
+   "partnership": "clipe-2026-termo-de-fomento-01-2026",
+   "name": "2026-08-18_Relatorio_de_cumprimento_do_objeto.pdf",
+   "url": "/transparencia/prestacao-de-contas-e-demonstrativos/clipe-2026-termo-de-fomento-01-2026/2026-08-18_Relatorio_de_cumprimento_do_objeto.pdf",
+   "ext": "pdf",
+   "size": 210333
+  },
+  {
+   "section": "prestacao-de-contas-e-demonstrativos",
+   "partnership": "clipe-2026-termo-de-fomento-01-2026",
+   "name": "Extrato_da_prestacao_de_contas_CLIPE_2026.pdf",
+   "url": "/transparencia/prestacao-de-contas-e-demonstrativos/clipe-2026-termo-de-fomento-01-2026/Extrato_da_prestacao_de_contas_CLIPE_2026.pdf",
+   "ext": "pdf",
+   "size": 45747
+  },
+  {
+   "section": "prestacao-de-contas-e-demonstrativos",
+   "partnership": "jua-literario-2026-termo-de-fomento-003-2026",
+   "name": "2026-10-21_Oficio_052_encaminhamento_prestacao_de_contas_parcial.pdf",
+   "url": "/transparencia/prestacao-de-contas-e-demonstrativos/jua-literario-2026-termo-de-fomento-003-2026/2026-10-21_Oficio_052_encaminhamento_prestacao_de_contas_parcial.pdf",
+   "ext": "pdf",
+   "size": 120636
+  },
+  {
+   "section": "prestacao-de-contas-e-demonstrativos",
+   "partnership": "jua-literario-2026-termo-de-fomento-003-2026",
+   "name": "Extrato_da_prestacao_de_contas_Jua_Literario_2026.pdf",
+   "url": "/transparencia/prestacao-de-contas-e-demonstrativos/jua-literario-2026-termo-de-fomento-003-2026/Extrato_da_prestacao_de_contas_Jua_Literario_2026.pdf",
+   "ext": "pdf",
+   "size": 45577
+  },
+  {
+   "section": "regulamento-de-compras",
+   "partnership": null,
+   "name": "2026-02-02_Regulamento_de_compras_e_contratacao_de_servicos_assinado.pdf",
+   "url": "/transparencia/regulamento-de-compras/2026-02-02_Regulamento_de_compras_e_contratacao_de_servicos_assinado.pdf",
+   "ext": "pdf",
+   "size": 294544
+  },
+  {
+   "section": "remuneracao-da-equipe",
+   "partnership": null,
+   "name": "Remuneracao_da_equipe_de_trabalho.pdf",
+   "url": "/transparencia/remuneracao-da-equipe/Remuneracao_da_equipe_de_trabalho.pdf",
+   "ext": "pdf",
+   "size": 44393
+  }
+ ]
+}

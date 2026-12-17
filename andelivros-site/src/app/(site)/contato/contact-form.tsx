@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { Icon } from "@/components/icon";
 import { sendMessage, type ContactState } from "./actions";
 
-export function ContactForm({ defaultSubject = "Contato" }: { defaultSubject?: string }) {
+export function ContactForm() {
   const [state, action, pending] = useActionState<ContactState, FormData>(sendMessage, {});
 
   if (state.ok) {
@@ -14,7 +14,7 @@ export function ContactForm({ defaultSubject = "Contato" }: { defaultSubject?: s
           <Icon name="check" className="size-7" strokeWidth={3} />
         </div>
         <h2 className="serif text-2xl font-semibold">Mensagem enviada!</h2>
-        <p className="mt-2 text-muted">Obrigado pelo contato. Responderemos em breve.</p>
+        <p className="mt-2 text-muted">Obrigado pelo contato. Responderemos pelo e-mail informado.</p>
       </div>
     );
   }
@@ -39,14 +39,13 @@ export function ContactForm({ defaultSubject = "Contato" }: { defaultSubject?: s
       <div>
         <label className="label" htmlFor="subject">Assunto</label>
         <div className="field">
-          <select id="subject" name="subject" defaultValue={defaultSubject}>
+          <select id="subject" name="subject" defaultValue="Contato">
             <option>Contato</option>
             <option>Quero ser parceiro</option>
             <option>Quero me associar</option>
             <option>Eventos</option>
             <option>Cursos</option>
             <option>Imprensa</option>
-            <option>Acesso à informação</option>
           </select>
         </div>
       </div>
@@ -54,6 +53,10 @@ export function ContactForm({ defaultSubject = "Contato" }: { defaultSubject?: s
         <label className="label" htmlFor="message">Mensagem</label>
         <div className="field !items-start"><textarea id="message" name="message" rows={5} required className="resize-y" /></div>
       </div>
+      <p className="text-[13px] text-muted">
+        Usaremos seus dados apenas para responder a esta mensagem. Para pedidos de informação sobre a associação e os recursos públicos que ela recebe, use o{" "}
+        <a href="/acesso-a-informacao" className="link">formulário de Acesso à Informação (e-SIC)</a>.
+      </p>
       {state.error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700" role="alert">{state.error}</p>}
       <button type="submit" disabled={pending} className="btn btn-orange w-full !min-h-14 disabled:opacity-60">
         {pending ? "Enviando…" : "Enviar mensagem"} <Icon name="arrow" />

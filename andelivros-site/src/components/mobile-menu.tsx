@@ -29,7 +29,7 @@ export function MobileMenu({ portalLabel }: { portalLabel: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="grid size-11 place-items-center rounded-xl bg-ink text-white lg:hidden"
+        className="grid size-11 place-items-center rounded-xl bg-ink text-white xl:hidden"
         aria-label="Abrir menu"
         aria-expanded={open}
       >
@@ -37,7 +37,7 @@ export function MobileMenu({ portalLabel }: { portalLabel: string }) {
       </button>
       {/* O menu é renderizado no <body>: o backdrop-blur do cabeçalho prenderia um overlay "fixed" dentro dele. */}
       {open && createPortal(
-        <div className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-navy px-[18px] pb-7 text-white lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+        <div className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-navy px-[18px] pb-7 text-white xl:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="flex h-[68px] shrink-0 items-center justify-between">
             <Logo light size="sm" tagline={false} />
             <button type="button" onClick={() => setOpen(false)} className="grid size-11 place-items-center rounded-xl bg-white/10" aria-label="Fechar menu">

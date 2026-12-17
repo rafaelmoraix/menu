@@ -67,7 +67,7 @@ export default async function Aula({ params }: Props) {
                   <span className="mx-auto mb-3 grid size-16 place-items-center rounded-full bg-orange shadow-[0_0_0_10px_rgba(255,255,255,.15)]">
                     <Icon name="play" className="ml-1 size-7" />
                   </span>
-                  <p className="text-sm text-white/70">O vídeo desta aula será publicado em breve.</p>
+                  <p className="text-sm text-white/70">Esta aula não tem vídeo. Leia o conteúdo e os materiais abaixo.</p>
                 </div>
               </div>
             )}

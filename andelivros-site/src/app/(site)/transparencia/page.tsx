@@ -1,56 +1,92 @@
 import type { Metadata } from "next";
-import { DocumentList } from "@/components/document-list";
+import Link from "next/link";
 import { Icon } from "@/components/icon";
 import { PageHero } from "@/components/page-hero";
-import { documentCategories, getDocuments, getInstitutional } from "@/lib/institutional";
-import { ContactForm } from "../contato/contact-form";
+import { DocList, SectionCard, UpdatedAt } from "@/components/transparency";
+import { getInstitutional } from "@/lib/institutional";
+import { formatUpdate, getPartnerships, getTransparencyDocs, lastUpdate } from "@/lib/transparencia";
+import { transparencySections } from "@/lib/transparencia-sections";
 
 export const metadata: Metadata = {
   title: "Transparência",
-  description: "Prestação de contas, execução financeira, contratos, relatórios e acesso à informação da Andelivros.",
+  description: "Dados da entidade, estrutura e dirigentes, estatuto, parcerias com o poder público, despesas, prestação de contas e acesso à informação da Andelivros.",
 };
 
-export default async function Transparencia() {
-  const [docs, info] = await Promise.all([getDocuments("transparencia"), getInstitutional()]);
-  const cats = documentCategories.transparencia;
+const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+export default async function Transparencia({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const sp = await searchParams;
+  const [docs, info, updated] = await Promise.all([getTransparencyDocs(), getInstitutional(), lastUpdate()]);
+  const partnerships = getPartnerships();
+  const names = Object.fromEntries(partnerships.map((p) => [p.slug, p.short]));
+  const years = [...new Set(docs.map((d) => d.year).filter((y): y is number => Boolean(y)))].sort((a, b) => b - a);
+  const q = sp.q?.trim() ?? "";
+  const filtering = Boolean(q || sp.secao || sp.ano || sp.parceria);
+  const results = filtering
+    ? docs.filter(
+        (d) =>
+          (!q || norm(`${d.title} ${d.description}`).includes(norm(q))) &&
+          (!sp.secao || d.section === sp.secao) &&
+          (!sp.ano || String(d.year) === sp.ano) &&
+          (!sp.parceria || d.partnership === sp.parceria),
+      )
+    : [];
+  const docSections = transparencySections.filter((s) => s.kind === "docs" || s.kind === "partnerships");
+
   return (
     <>
-      <PageHero image="/img/publico.webp" kicker="Transparência" title="Prestação de contas e" accent="acesso à informação" text="Documentos públicos sobre a gestão, os recursos e as atividades da Andelivros." />
+      <PageHero image="/img/publico.webp" kicker="Transparência" title="Gestão aberta e" accent="transparente" text="Informações sobre a associação, as parcerias com o poder público, a aplicação dos recursos e a prestação de contas." />
       <div className="bg-cream">
-        <div className="wrap py-10 md:py-16">
-          <nav aria-label="Seções" className="mb-10 grid grid-cols-2 gap-3 md:grid-cols-5">
-            {[...cats.map((c) => [c.id, c.name]), ["acesso-a-informacao", "Acesso à informação"]].map(([id, name]) => (
-              <a key={id} href={`#${id}`} className="card flex min-h-20 items-center gap-3 p-4 text-[15px] leading-snug font-bold hover:border-orange hover:text-orange-d">
-                <Icon name={id === "acesso-a-informacao" ? "search" : "file"} className="size-5 shrink-0 text-orange-d" />
-                {name}
-              </a>
-            ))}
-          </nav>
+        <div className="wrap py-10 md:py-14">
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+            <UpdatedAt text={formatUpdate(updated)} />
+            <p className="text-sm text-muted">{info.razao_social} · CNPJ {info.cnpj}</p>
+          </div>
 
-          <div className="space-y-12 md:space-y-16">
-            {cats.map((c) => (
-              <section key={c.id} id={c.id} className="scroll-mt-28">
-                <h2 className="serif text-[28px] font-semibold tracking-tight md:text-[36px]">{c.name}</h2>
-                <p className="mt-1 mb-5 text-muted">{c.description}</p>
-                <DocumentList docs={docs} section="transparencia" category={c.id} />
-              </section>
-            ))}
+          <form role="search" aria-label="Buscar documentos" className="card mb-10 grid gap-3 p-5 md:grid-cols-[1.6fr_1fr_.6fr_1fr_auto] md:items-end">
+            <label className="block"><span className="label">Buscar por título ou descrição</span><span className="field"><input name="q" defaultValue={q} placeholder="Ex.: termo de fomento" /></span></label>
+            <label className="block"><span className="label">Seção</span>
+              <span className="field"><select name="secao" defaultValue={sp.secao ?? ""}>
+                <option value="">Todas</option>
+                {docSections.map((s) => <option key={s.slug} value={s.slug}>{s.title}</option>)}
+              </select></span>
+            </label>
+            <label className="block"><span className="label">Ano</span>
+              <span className="field"><select name="ano" defaultValue={sp.ano ?? ""}>
+                <option value="">Todos</option>
+                {years.map((y) => <option key={y} value={y}>{y}</option>)}
+              </select></span>
+            </label>
+            <label className="block"><span className="label">Parceria</span>
+              <span className="field"><select name="parceria" defaultValue={sp.parceria ?? ""}>
+                <option value="">Todas</option>
+                {partnerships.map((p) => <option key={p.slug} value={p.slug}>{p.short}</option>)}
+              </select></span>
+            </label>
+            <button className="btn btn-orange"><Icon name="search" className="size-4" />Buscar</button>
+          </form>
 
-            <section id="acesso-a-informacao" className="scroll-mt-28 grid gap-8 md:grid-cols-[.8fr_1.2fr] md:gap-12">
-              <div>
-                <h2 className="serif text-[28px] font-semibold tracking-tight md:text-[36px]">Acesso à informação</h2>
-                <p className="mt-3 text-[16px] leading-relaxed text-[#3b3934]">
-                  Não encontrou o que procurava? Qualquer pessoa pode pedir informações sobre a Andelivros.
-                  Preencha o formulário ao lado, informando o que deseja saber, e responderemos pelo e-mail informado.
-                </p>
-                <div className="card mt-6 space-y-3 p-5 text-[15px]">
-                  <p className="flex gap-3"><Icon name="mail" className="size-5 shrink-0 text-orange" /><a href={`mailto:${info.email_transparencia}`} className="hover:text-orange-d">{info.email_transparencia}</a></p>
-                  <p className="flex gap-3"><Icon name="phone" className="size-5 shrink-0 text-orange" />{info.telefone}</p>
-                  {info.horario && <p className="flex gap-3"><Icon name="clock" className="size-5 shrink-0 text-orange" />{info.horario}</p>}
-                </div>
+          {filtering && (
+            <section aria-live="polite" className="mb-14">
+              <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
+                <h2 className="serif text-[26px] font-semibold">{results.length === 1 ? "1 documento encontrado" : `${results.length} documentos encontrados`}</h2>
+                <Link href="/transparencia" className="link text-sm">Limpar busca</Link>
               </div>
-              <ContactForm defaultSubject="Acesso à informação" />
+              {results.length ? <DocList docs={results} partnershipNames={names} /> : <p className="text-muted">Nenhum documento corresponde à busca.</p>}
             </section>
+          )}
+
+          <h2 className="serif mb-5 text-[28px] font-semibold tracking-tight md:text-[34px]">Seções</h2>
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            {transparencySections.map((s) => (
+              <SectionCard
+                key={s.slug}
+                href={s.kind === "lai" ? "/acesso-a-informacao" : `/transparencia/${s.slug}`}
+                title={s.title}
+                description={s.description}
+                count={s.kind === "docs" || s.kind === "partnerships" ? docs.filter((d) => d.section === s.slug).length : undefined}
+              />
+            ))}
           </div>
         </div>
       </div>

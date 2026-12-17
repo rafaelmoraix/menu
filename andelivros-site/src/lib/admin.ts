@@ -144,3 +144,31 @@ export async function adminDocuments(): Promise<DocumentItem[]> {
     .order("reference_date", { ascending: false, nullsFirst: false });
   return data ?? [];
 }
+
+export type LaiRow = {
+  id: string;
+  protocol: string;
+  requester_type: "pf" | "pj";
+  name: string;
+  cpf: string | null;
+  cnpj: string | null;
+  representative: string | null;
+  email: string;
+  phone: string | null;
+  response_channel: "email" | "sede" | "correio";
+  postal_address: string | null;
+  description: string;
+  attachment_path: string | null;
+  received_on: string;
+  deadline: string;
+  status: string;
+  created_at: string;
+};
+
+/** Pedidos de acesso à informação (só administradores, pelo RLS). */
+export async function adminLaiRequests(): Promise<LaiRow[]> {
+  const s = await db();
+  if (!s) return [];
+  const { data } = await s.from("lai_requests").select("*").order("created_at", { ascending: false }).limit(1000);
+  return (data ?? []) as LaiRow[];
+}

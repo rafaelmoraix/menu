@@ -13,6 +13,7 @@ const items = [
   ["/admin/videos", "Vídeos"],
   ["/admin/alunos", "Alunos"],
   ["/admin/mensagens", "Mensagens"],
+  ["/admin/acesso-a-informacao", "Pedidos LAI"],
 ];
 
 export function AdminNav() {

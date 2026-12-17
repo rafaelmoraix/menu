@@ -1,4 +1,4 @@
-import { categoryName, type DocumentItem, type Section } from "@/lib/institutional";
+import { type DocumentItem, type Section } from "@/lib/institutional";
 import { Icon } from "./icon";
 
 const fmt = (d: string) =>
@@ -10,7 +10,7 @@ export function DocumentList({ docs, section, category, empty }: { docs: Documen
   if (items.length === 0) {
     return (
       <p className="rounded-2xl border border-dashed border-[#d6cdbd] bg-white/60 px-5 py-4 text-[15px] text-muted">
-        {empty ?? `Os documentos de ${categoryName(section, category).toLowerCase()} serão publicados aqui em breve.`}
+        {empty ?? `Não há documentos publicados nesta categoria até ${new Date().toLocaleDateString("pt-BR", { timeZone: "America/Recife" })}.`}
       </p>
     );
   }

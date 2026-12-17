@@ -36,11 +36,11 @@ export async function SiteHeader() {
       </div>
       <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
         <div className="wrap flex h-[68px] items-center justify-between md:h-[92px]">
-          <Link href="/" aria-label="Página inicial">
-            <span className="md:hidden"><Logo size="sm" tagline={false} /></span>
-            <span className="hidden md:inline"><Logo /></span>
+          <Link href="/" aria-label="ANDELIVROS — página inicial">
+            <span className="md:hidden" aria-hidden><Logo size="sm" tagline={false} /></span>
+            <span className="hidden md:inline" aria-hidden><Logo /></span>
           </Link>
-          <nav className="hidden gap-6 text-[15px] font-semibold text-[#3b3934] xl:gap-7 lg:flex" aria-label="Principal">
+          <nav className="hidden items-center gap-4 text-[14.5px] font-semibold text-[#3b3934] 2xl:gap-6 xl:flex" aria-label="Principal">
             <NavLinks items={nav} />
           </nav>
           <div className="flex items-center gap-1 md:gap-3">
@@ -65,7 +65,7 @@ export function SocialLinks({ className, iconClass }: { className: string; iconC
   return (
     <div className={className}>
       {items.map((i) => (
-        <a key={i.label} href={i.href} target="_blank" rel="noopener noreferrer" aria-label={i.label}>
+        <a key={i.label} href={i.href} target="_blank" rel="noopener noreferrer" aria-label={`${i.label} da ANDELIVROS (abre em nova aba)`}>
           <Icon name={i.icon} className={iconClass} />
         </a>
       ))}

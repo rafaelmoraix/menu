@@ -21,7 +21,7 @@ export default async function Home() {
       {/* ───── Campanha ───── */}
       <section className="relative overflow-hidden bg-navy text-white">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/img/hero-feira.webp" alt="" className="absolute inset-0 size-full object-cover" />
+        <img src="/img/hero-feira.webp" alt="Público visitando estandes de uma feira de livros" className="absolute inset-0 size-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-r from-navy via-navy/90 to-navy/55" />
         <div className="wrap relative grid items-center gap-10 pt-9 pb-14 md:min-h-[540px] md:grid-cols-[1.15fr_.85fr] md:pt-10 md:pb-16">
           <div>
@@ -48,7 +48,7 @@ export default async function Home() {
             {nextEvent && (
               <Link href="/eventos" className="group flex items-center gap-4 rounded-[24px] bg-white/[.07] p-3 pr-5 ring-1 ring-white/10 hover:bg-white/10">
                 <div className="size-24 shrink-0 overflow-hidden rounded-2xl md:size-28">
-                  <Cover src={nextEvent.cover_url} tone={nextEvent.kind} iconSize="size-8" />
+                  <Cover src={nextEvent.cover_url} tone={nextEvent.kind} alt={`Imagem do evento ${nextEvent.title}`} iconSize="size-8" />
                 </div>
                 <div>
                   <small className="text-[11px] font-extrabold tracking-[.15em] text-teal-glow">PRÓXIMO EVENTO</small>
@@ -115,13 +115,13 @@ export default async function Home() {
         <div className="wrap grid gap-4 pt-9 pb-14 md:grid-cols-3 md:gap-[22px] md:pt-14 md:pb-24">
           {(
             [
-              ["Feiras e eventos", "/eventos", "bg-orange", "/img/danca.webp"],
-              ["Incentivo à leitura", "/cursos", "bg-teal", "/img/leitora.webp"],
-              ["Valorização regional", "/institucional", "bg-blue", "/img/livros-regionais.webp"],
-            ] as [string, string, string, string][]
-          ).map(([label, href, bg, img]) => (
+              ["Feiras e eventos", "/eventos", "bg-orange", "/img/danca.webp", "Apresentação de dança em feira de livros"],
+              ["Incentivo à leitura", "/cursos", "bg-teal", "/img/leitora.webp", "Leitora com livro aberto"],
+              ["Valorização regional", "/institucional", "bg-blue", "/img/livros-regionais.webp", "Livros de autores e editoras regionais"],
+            ] as [string, string, string, string, string][]
+          ).map(([label, href, bg, img, alt]) => (
             <Link key={label} href={href} className="group grid grid-cols-[110px_1fr] overflow-hidden rounded-[22px] bg-white shadow-[0_20px_40px_-26px_rgba(30,20,0,.4)] md:block">
-              <div className="h-full min-h-24 md:h-52"><Cover src={img} /></div>
+              <div className="h-full min-h-24 md:h-52"><Cover src={img} alt={alt} /></div>
               <div className={`flex items-center justify-between px-[18px] py-6 text-white md:px-[22px] md:py-5 ${bg}`}>
                 <b className="text-sm font-extrabold tracking-[.08em] uppercase md:text-[17px]">{label}</b>
                 <Icon name="arrow" className="size-5 transition group-hover:translate-x-1" />
@@ -169,7 +169,7 @@ export default async function Home() {
               [
                 ["Institucional", "Estatuto, diretoria, comissões e a história da associação.", "/institucional", "users", "bg-navy text-white"],
                 ["Transparência", "Prestação de contas, execução financeira, contratos e relatórios.", "/transparencia", "file", "bg-orange text-white"],
-                ["Acesso à informação", "Peça informações sobre a Andelivros pelo nosso formulário.", "/transparencia#acesso-a-informacao", "search", "bg-teal text-white"],
+                ["Acesso à informação", "Peça informações sobre a Andelivros pelo formulário do e-SIC.", "/acesso-a-informacao", "search", "bg-teal text-white"],
               ] as [string, string, string, IconName, string][]
             ).map(([title, text, href, icon, tone]) => (
               <Link key={title} href={href} className="group card flex items-start gap-4 p-5 hover:border-orange md:flex-col md:p-7">
@@ -203,8 +203,8 @@ export default async function Home() {
             </p>
             <Link href="/institucional" className="btn btn-dark !min-h-11 !text-sm">Saiba mais <Icon name="arrow" /></Link>
           </div>
-          <KnowCard title="Associados" text="Conheça as editoras e distribuidoras que fazem parte da Andelivros." href="/institucional#associados" cta="Ver associados" top={<div className="flex h-28 flex-col items-center justify-center bg-orange text-white md:h-[170px]"><b className="serif text-5xl leading-none font-semibold md:text-7xl">13</b><span className="text-xs font-bold tracking-[.15em]">ASSOCIADOS</span></div>} />
-          <KnowCard title="Seja parceiro" text="Escolas, empresas e instituições: some forças com a gente." href="/contato" cta="Quero ser parceiro" top={<div className="h-28 md:h-[170px]"><Cover src="/img/jovens.webp" /></div>} />
+          <KnowCard title="Dirigentes" text="Conheça a Diretoria Executiva e o Conselho Fiscal da Andelivros." href="/institucional#dirigentes" cta="Ver dirigentes" top={<div className="flex h-28 flex-col items-center justify-center bg-orange text-white md:h-[170px]"><Icon name="users" className="size-12 md:size-16" strokeWidth={1.4} /><span className="mt-2 text-xs font-bold tracking-[.15em]">DIRIGENTES</span></div>} />
+          <KnowCard title="Seja parceiro" text="Escolas, empresas e instituições: some forças com a gente." href="/contato" cta="Quero ser parceiro" top={<div className="h-28 md:h-[170px]"><Cover src="/img/jovens.webp" alt="Jovens leitores em evento da Andelivros" /></div>} />
           <KnowCard className="hidden md:block" title="Transparência" text="Prestação de contas, relatórios e documentos com acesso aberto." href="/transparencia" cta="Acessar" top={<div className="h-[170px]"><Cover tone="Leitura" iconSize="size-9" /></div>} />
         </div>
       </section>

@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { getInstitutional } from "@/lib/institutional";
+import { formatUpdate, lastUpdate } from "@/lib/transparencia";
 import { nav, whatsappLink } from "@/lib/site";
 import { Icon } from "./icon";
 import { Logo } from "./logo";
 import { SocialLinks } from "./site-header";
 
 export async function SiteFooter() {
-  const info = await getInstitutional();
+  const [info, updated] = await Promise.all([getInstitutional(), lastUpdate()]);
   const columns = nav.filter((n) => n.children);
   return (
     <footer className="relative overflow-hidden bg-navy text-white/75">
@@ -38,7 +39,8 @@ export async function SiteFooter() {
             <ul className="space-y-2.5 text-[14.5px]">
               <li><Link href="/contato" className="hover:text-white">Contato</Link></li>
               <li><Link href="/contato" className="hover:text-white">Seja parceiro</Link></li>
-              <li><Link href="/transparencia#acesso-a-informacao" className="hover:text-white">Acesso à informação</Link></li>
+              <li><Link href="/acesso-a-informacao" className="hover:text-white">Acesso à informação (e-SIC)</Link></li>
+              <li><Link href="/perguntas-frequentes" className="hover:text-white">Perguntas frequentes</Link></li>
               <li><Link href="/certificado" className="hover:text-white">Validar certificado</Link></li>
             </ul>
           </div>
@@ -66,7 +68,7 @@ export async function SiteFooter() {
               <Icon name="mail" className="size-6 shrink-0 text-orange" />{info.email}
             </a>
             {info.horario && (
-              <p className="flex items-center gap-3.5"><Icon name="clock" className="size-6 shrink-0 text-orange" />{info.horario}</p>
+              <p className="flex gap-3.5"><Icon name="clock" className="size-6 shrink-0 text-orange" />{info.horario}</p>
             )}
           </div>
           <div>
@@ -79,6 +81,7 @@ export async function SiteFooter() {
           <span>
             © {new Date().getFullYear()} · Todos os direitos reservados — {info.razao_social}
             {info.cnpj && ` · CNPJ ${info.cnpj}`}
+            <span className="block">Portal atualizado em {formatUpdate(updated)}</span>
           </span>
           <a href="#topo" className="grid size-11 place-items-center rounded-xl bg-white/10 text-white" aria-label="Voltar ao topo">
             <Icon name="up" />

@@ -17,7 +17,7 @@ export function NewsCard({ news }: { news: News }) {
   return (
     <article className="flex flex-col overflow-hidden rounded-[20px] bg-white text-ink shadow-[0_20px_40px_-28px_rgba(0,0,0,.45)]">
       <Link href={`/noticias/${news.slug}`} className="relative block h-44 md:h-52" tabIndex={-1}>
-        <Cover src={news.cover_url} tone={news.category} />
+        <Cover src={news.cover_url} tone={news.category} alt={`Imagem da notícia: ${news.title}`} />
         <span className="absolute top-3.5 left-3.5 rounded-full bg-orange px-3 py-1.5 text-[11px] font-extrabold tracking-[.1em] text-white uppercase">
           {news.category}
         </span>
@@ -41,7 +41,7 @@ export function NewsCard({ news }: { news: News }) {
 export function EventCard({ event }: { event: EventItem }) {
   return (
     <article className="relative h-[340px] overflow-hidden rounded-[24px] text-white md:h-[400px]">
-      <Cover src={event.cover_url} tone={event.kind} className="absolute inset-0" iconSize="size-16" />
+      <Cover src={event.cover_url} tone={event.kind} alt={`Imagem do evento ${event.title}`} className="absolute inset-0" iconSize="size-16" />
       <div className="absolute inset-0 bg-gradient-to-b from-transparent from-30% to-black/85" />
       <div className="absolute top-5 left-5 rounded-2xl bg-white px-3.5 py-2.5 text-center leading-none text-ink">
         <b className="serif block text-[28px]">{formatDay(event.starts_at)}</b>
@@ -64,7 +64,7 @@ export function CourseRow({ course, href }: { course: CourseWithModules; href?: 
   return (
     <Link href={href ?? `/cursos/${course.slug}`} className="group grid grid-cols-[80px_1fr] items-center gap-3.5 rounded-[18px] border border-line bg-white p-2.5 hover:border-orange md:grid-cols-[110px_1fr_auto] md:gap-[18px] md:p-3">
       <div className="h-[72px] overflow-hidden rounded-xl md:h-[84px]">
-        <Cover src={course.cover_url} tone={course.category} iconSize="size-6" />
+        <Cover src={course.cover_url} tone={course.category} alt={`Capa do curso ${course.title}`} iconSize="size-6" />
       </div>
       <div>
         <small className={`text-[11px] font-extrabold tracking-[.1em] uppercase ${categoryColor[course.category] ?? "text-muted"}`}>{course.category}</small>
@@ -83,7 +83,7 @@ export function CourseCard({ course, progress, href }: { course: CourseWithModul
   return (
     <Link href={href ?? `/cursos/${course.slug}`} className="group flex flex-col overflow-hidden rounded-[22px] border border-line bg-white hover:border-orange">
       <div className="relative h-36 md:h-40">
-        <Cover src={course.cover_url} tone={course.category} />
+        <Cover src={course.cover_url} tone={course.category} alt={`Capa do curso ${course.title}`} />
         <span className="absolute top-3.5 left-3.5 rounded-full bg-white px-2.5 py-1 text-[10.5px] font-extrabold tracking-[.1em] text-teal-d">GRATUITO</span>
       </div>
       <div className="flex flex-1 flex-col p-5">
@@ -127,7 +127,7 @@ export function VideoCard({ video, big = false, fallback }: { video: Video; big?
       rel="noopener noreferrer"
       className={`relative block overflow-hidden rounded-[22px] text-white ${big ? "h-56 md:h-full md:min-h-[440px]" : "h-40 md:h-full"}`}
     >
-      <Cover src={thumb} tone={video.label === "Fliagreste" ? "Festival" : "Feira"} className="absolute inset-0" />
+      <Cover src={thumb} tone={video.label === "Fliagreste" ? "Festival" : "Feira"} alt={`Miniatura do vídeo ${video.title}`} className="absolute inset-0" />
       <div className="absolute inset-0 bg-gradient-to-b from-transparent from-35% to-black/85" />
       <span className={`absolute top-[42%] left-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-2xl bg-[#ff0033] ${big ? "h-[54px] w-[76px]" : "h-10 w-14"}`}>
         <Icon name="play" className={big ? "size-6" : "size-[18px]"} />

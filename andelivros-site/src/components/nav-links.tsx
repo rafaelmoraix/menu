@@ -18,11 +18,11 @@ export function NavLinks({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
   return items.map((item) => {
     const active = isActive(item, pathname);
-    const cls = `relative flex items-center gap-1 py-2 transition hover:text-orange-d ${active ? "text-orange-d after:absolute after:inset-x-0 after:-bottom-[30px] after:h-[3px] after:bg-orange" : ""}`;
+    const cls = `relative flex items-center gap-1 py-2 text-left leading-[1.15] whitespace-pre shrink-0 transition hover:text-orange-d ${active ? "text-orange-d after:absolute after:inset-x-0 after:-bottom-[30px] after:h-[3px] after:bg-orange" : ""}`;
     if (!item.children) {
       return (
         <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={cls}>
-          {item.label}
+          {item.label.replace(" (e-SIC)", "\n(e-SIC)").replace("Perguntas Frequentes", "Perguntas\nFrequentes")}
         </Link>
       );
     }

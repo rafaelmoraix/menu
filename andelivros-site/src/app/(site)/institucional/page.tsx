@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DocumentList } from "@/components/document-list";
+import { EstruturaCompleta } from "@/components/structure";
 import { Icon, type IconName } from "@/components/icon";
 import { PageHero } from "@/components/page-hero";
-import { documentCategories, getDocuments, getInstitutional, lines } from "@/lib/institutional";
+import { getInstitutional, lines } from "@/lib/institutional";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Institucional" };
@@ -15,19 +15,21 @@ const pillars: [IconName, string, string, string][] = [
   ["bulb", "Incentivar", "a troca de ideias e conhecimento entre leitores, escolas e o mercado do livro.", "bg-blue-l text-blue"],
 ];
 
+const alts: Record<string, string> = {
+  "/img/estande.webp": "Estande de livros em feira literária",
+  "/img/maracatu.webp": "Apresentação de maracatu em evento da Andelivros",
+  "/img/clipe.webp": "Público no Circuito Literário de Pernambuco (CLIPE)",
+};
+
 const sections = [
   ["quem-somos", "Quem somos"],
   ["historia", "História"],
   ["missao", "Missão"],
-  ["diretoria", "Diretoria"],
+  ["estrutura", "Estrutura organizacional"],
+  ["competencias", "Competências"],
+  ["dirigentes", "Dirigentes"],
   ["comissoes", "Comissões"],
-  ["documentos", "Estatuto e documentos"],
-  ["associados", "Associados"],
 ];
-
-function Pending({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-2xl border border-dashed border-[#d6cdbd] bg-white/60 px-5 py-4 text-[15px] text-muted">{children}</p>;
-}
 
 function Block({ id, kicker, title, children }: { id: string; kicker: string; title: string; children: React.ReactNode }) {
   return (
@@ -40,10 +42,9 @@ function Block({ id, kicker, title, children }: { id: string; kicker: string; ti
 }
 
 export default async function Institucional() {
-  const [info, docs] = await Promise.all([getInstitutional(), getDocuments("institucional")]);
-  const board = lines(info.diretoria);
-  const committees = lines(info.comissoes);
+  const info = await getInstitutional();
   const members = lines(info.associados);
+  const nav = members.length ? [...sections, ["associados", "Associados"]] : sections;
 
   return (
     <>
@@ -52,7 +53,7 @@ export default async function Institucional() {
         <div className="wrap grid gap-10 py-10 md:grid-cols-[240px_1fr] md:gap-14 md:py-16">
           <aside className="md:sticky md:top-32 md:self-start">
             <nav aria-label="Nesta página" className="-mx-[18px] flex gap-2 overflow-x-auto px-[18px] pb-1 md:mx-0 md:flex-col md:gap-0.5 md:px-0">
-              {sections.map(([id, label]) => (
+              {nav.map(([id, label]) => (
                 <a key={id} href={`#${id}`} className="shrink-0 rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold whitespace-nowrap hover:border-orange hover:text-orange-d md:rounded-xl md:border-0 md:bg-transparent md:px-3 md:py-2.5 md:text-[15px] md:hover:bg-white">
                   {label}
                 </a>
@@ -68,9 +69,11 @@ export default async function Institucional() {
               </p>
               <dl className="mt-6 grid max-w-3xl gap-3 rounded-2xl border border-line bg-white p-5 text-[15px] sm:grid-cols-2">
                 <div><dt className="text-xs font-bold tracking-[.12em] text-muted uppercase">Razão social</dt><dd className="mt-1 font-semibold">{info.razao_social}</dd></div>
-                <div><dt className="text-xs font-bold tracking-[.12em] text-muted uppercase">CNPJ</dt><dd className="mt-1 font-semibold">{info.cnpj || "A informar"}</dd></div>
+                <div><dt className="text-xs font-bold tracking-[.12em] text-muted uppercase">CNPJ</dt><dd className="mt-1 font-semibold">{info.cnpj}</dd></div>
+                <div><dt className="text-xs font-bold tracking-[.12em] text-muted uppercase">Inscrição estadual</dt><dd className="mt-1 font-semibold">{info.inscricao_estadual}</dd></div>
                 <div><dt className="text-xs font-bold tracking-[.12em] text-muted uppercase">Endereço</dt><dd className="mt-1">{info.endereco.split("\n").map((l) => <span key={l} className="block">{l}</span>)}</dd></div>
                 <div><dt className="text-xs font-bold tracking-[.12em] text-muted uppercase">Contato</dt><dd className="mt-1">{info.telefone}<br />{info.email}</dd></div>
+                <div className="sm:col-span-2"><dt className="text-xs font-bold tracking-[.12em] text-muted uppercase">Horário de atendimento</dt><dd className="mt-1">{info.horario}</dd></div>
               </dl>
             </Block>
 
@@ -79,7 +82,7 @@ export default async function Institucional() {
               <div className="mt-6 grid max-w-3xl grid-cols-3 gap-3">
                 {["/img/estande.webp", "/img/maracatu.webp", "/img/clipe.webp"].map((src) => (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img key={src} src={src} alt="" className="aspect-[4/3] w-full rounded-2xl object-cover" loading="lazy" />
+                  <img key={src} src={src} alt={alts[src]} className="aspect-[4/3] w-full rounded-2xl object-cover" loading="lazy" />
                 ))}
               </div>
             </Block>
@@ -96,55 +99,19 @@ export default async function Institucional() {
               </div>
             </Block>
 
-            <Block id="diretoria" kicker="Diretoria" title="Quem dirige a associação">
-              {board.length ? (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {board.map((m) => (
-                    <div key={m.label + m.value} className="card flex items-center gap-3.5 p-4">
-                      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-navy text-lg font-bold text-white">{(m.value || m.label)[0]}</span>
-                      <div><b className="block leading-snug">{m.value || m.label}</b>{m.value && <span className="text-sm text-muted">{m.label}</span>}</div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <Pending>A composição da diretoria será publicada aqui.</Pending>
-              )}
+            <Block id="estrutura-e-dirigentes" kicker="Estrutura e dirigentes" title="Como a associação se organiza">
+              <EstruturaCompleta info={info} heading="h3" />
+              <Link href="/transparencia/estatuto-e-atas" className="btn btn-dark mt-10">Estatuto, atas e documentos <Icon name="arrow" /></Link>
             </Block>
 
-            <Block id="comissoes" kicker="Comissões" title="Comissões de trabalho">
-              {committees.length ? (
-                <ul className="divide-y divide-line rounded-2xl border border-line bg-white">
-                  {committees.map((c) => (
-                    <li key={c.label + c.value} className="px-5 py-4"><b>{c.label}</b>{c.value && <p className="mt-1 text-[15px] text-muted">{c.value}</p>}</li>
-                  ))}
-                </ul>
-              ) : (
-                <Pending>As comissões e seus integrantes serão publicados aqui.</Pending>
-              )}
-            </Block>
-
-            <Block id="documentos" kicker="Documentos" title="Estatuto e documentos institucionais">
-              <div className="space-y-8">
-                {documentCategories.institucional.map((c) => (
-                  <div key={c.id}>
-                    <h3 className="mb-1 text-lg font-bold">{c.name}</h3>
-                    <p className="mb-3 text-sm text-muted">{c.description}</p>
-                    <DocumentList docs={docs} section="institucional" category={c.id} />
-                  </div>
-                ))}
-              </div>
-            </Block>
-
+            {members.length > 0 && (
             <Block id="associados" kicker="Associados" title="Quem faz parte da Andelivros">
-              {members.length ? (
-                <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                  {members.map((m) => <li key={m.label} className="card px-5 py-4 font-semibold">{m.label}{m.value && <span className="block text-sm font-normal text-muted">{m.value}</span>}</li>)}
-                </ul>
-              ) : (
-                <Pending>A lista das editoras e distribuidoras associadas será publicada aqui.</Pending>
-              )}
+              <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {members.map((m) => <li key={m.label} className="card px-5 py-4 font-semibold">{m.label}{m.value && <span className="block text-sm font-normal text-muted">{m.value}</span>}</li>)}
+              </ul>
               <Link href="/contato" className="btn btn-orange mt-6">Quero me associar <Icon name="arrow" /></Link>
             </Block>
+            )}
           </div>
         </div>
       </div>
