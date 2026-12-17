@@ -1,7 +1,9 @@
 "use server";
 
 import { headers } from "next/headers";
-import { deadlineFor, onlyDigits, todayRecife, validCNPJ, validCPF } from "@/lib/lai";
+import { brDate, deadlineFor, maskCPF, onlyDigits, todayRecife, validCNPJ, validCPF } from "@/lib/lai";
+import { mailBody, sendMail } from "@/lib/mailer";
+import { site } from "@/lib/site";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createPublicClient } from "@/lib/supabase/public";
 
@@ -107,5 +109,25 @@ export async function submitLai(_: LaiState, form: FormData): Promise<LaiState> 
     if (error?.message.includes("limite")) return { error: "Recebemos vários pedidos seus em pouco tempo. Aguarde um pouco ou escreva para transparencia@andelivros.org.br." };
     return { error: "Não foi possível registrar o pedido agora. Envie para transparencia@andelivros.org.br ou entregue-o na sede." };
   }
-  return { ok: { protocol: data[0].protocol, deadline, receivedOn, summary } };
+  const protocol: string = data[0].protocol;
+
+  // Avisos por e-mail (não impedem o registro se falharem).
+  const base = [["Protocolo", protocol], ["Recebido em", brDate(receivedOn)], ["Prazo de resposta", brDate(deadline)]] as [string, string][];
+  const toRequester = mailBody(
+    [`Olá, ${name}.`, `Recebemos o seu pedido de acesso à informação. Guarde o número do protocolo para acompanhar o atendimento.`],
+    [...base, ...summary, ...(hasFile ? ([["Anexo", "recebido"]] as [string, string][]) : [])],
+    [`Dúvidas: responda a este e-mail ou escreva para ${site.emailTransparencia}. Telefone ${site.phone}.`],
+  );
+  const doc = type === "pf" ? (["CPF", maskCPF(cpf)] as [string, string]) : (["CNPJ", get("cnpj")] as [string, string]);
+  const toTeam = mailBody(
+    [`Novo pedido de acesso à informação registrado pelo site.`],
+    [...base, ["Nome", name], doc, ...summary.slice(type === "pj" ? 4 : 2), ["Telefone", phone || "—"], ...(channel === "correio" ? ([["Endereço", address]] as [string, string][]) : []), ["Anexo", hasFile ? "sim (pasta lai-anexos)" : "não"]],
+    [`Veja e atualize a situação no painel: ${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/admin/acesso-a-informacao`],
+  );
+  await Promise.all([
+    sendMail({ to: email, subject: `Pedido de acesso à informação ${protocol} recebido`, replyTo: site.emailTransparencia, ...toRequester }),
+    sendMail({ to: process.env.LAI_NOTIFY_TO || site.emailTransparencia, subject: `Novo pedido ${protocol} — prazo ${brDate(deadline)}`, replyTo: email, ...toTeam }),
+  ]);
+
+  return { ok: { protocol, deadline, receivedOn, summary } };
 }
