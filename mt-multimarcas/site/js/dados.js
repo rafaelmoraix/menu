@@ -18,7 +18,7 @@ const LOJA = {
   instagram: "", // ex.: "mtmultimarcas" (sem @). Vazio = não mostra no site
   endereco: "Av. Mal. Mascarenhas de Morais - Imbiribeira, Recife - PE, 51170-000",
   horarios: [
-    "Aberto todos os dias até 00:00",
+    "Segunda a sábado, até as 18h",
   ],
   // Taxa mensal usada nas simulações de financiamento (apenas estimativa)
   taxaMensal: 0.0199,
