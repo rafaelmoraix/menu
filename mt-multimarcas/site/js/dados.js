@@ -13,13 +13,12 @@ const LOJA = {
   nome: "MT Multimarcas",
   slogan: "Excelência em duas rodas",
   // WhatsApp só com números: 55 + DDD + número (ex.: 5511999998888)
-  whatsapp: "5500000000000",
-  telefoneExibicao: "(00) 00000-0000",
-  instagram: "mtmultimarcas",
-  endereco: "Rua Exemplo, 123 — Centro, Sua Cidade/UF",
+  whatsapp: "5581981517440",
+  telefoneExibicao: "(81) 98151-7440",
+  instagram: "", // ex.: "mtmultimarcas" (sem @). Vazio = não mostra no site
+  endereco: "Av. Mal. Mascarenhas de Morais - Imbiribeira, Recife - PE, 51170-000",
   horarios: [
-    "Segunda a sexta: 8h às 18h",
-    "Sábado: 8h às 13h",
+    "Aberto todos os dias até 00:00",
   ],
   // Taxa mensal usada nas simulações de financiamento (apenas estimativa)
   taxaMensal: 0.0199,

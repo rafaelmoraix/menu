@@ -316,11 +316,21 @@
   /* ---------- Contato ---------- */
   function contato() {
     $("#cEndereco").textContent = LOJA.endereco;
-    $("#cMapa").href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(LOJA.endereco)}`;
+    $("#cMapa").href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("MT Multimarcas " + LOJA.endereco)}`;
     $("#cFone").textContent = LOJA.telefoneExibicao;
     $("#cFone").dataset.msg = "Olá! Vim pelo site da MT Multimarcas.";
-    $("#cInsta").textContent = `@${LOJA.instagram}`;
-    $("#cInsta").href = `https://instagram.com/${LOJA.instagram}`;
+    if (LOJA.instagram) {
+      $("#cInsta").textContent = `@${LOJA.instagram}`;
+      $("#cInsta").href = `https://instagram.com/${LOJA.instagram}`;
+    } else {
+      $("#cInsta").closest("li").remove(); // sem Instagram cadastrado: some a linha
+    }
+    // Rodapé: endereço, telefone e horário
+    const mapa = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("MT Multimarcas " + LOJA.endereco)}`;
+    $("#rodEndereco").textContent = LOJA.endereco;
+    $("#rodEndereco").href = mapa;
+    $("#rodFone").textContent = LOJA.telefoneExibicao;
+    $("#rodHorario").textContent = LOJA.horarios.join(" · ");
     $("#cHorarios").textContent = LOJA.horarios.join("\n");
     $("#ano").textContent = new Date().getFullYear();
 
